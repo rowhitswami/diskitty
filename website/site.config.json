@@ -2,6 +2,8 @@
   "name": "Fullpurr",
   "siteUrl": "https://fullpurr.rohitswami.com",
   "source": "https://github.com/rowhitswami/fullpurr",
+  "maker": "Rohit Swami",
+  "makerUrl": "https://rohitswami.com",
   "effectiveDate": "2026-12-27",
   "languages": [
     "en",

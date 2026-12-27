@@ -1,20 +1,22 @@
 <p align="center"><img src="website/public/icon.png" width="88" alt=""></p>
 <h1 align="center">Fullpurr</h1>
-<p align="center">See what AI agents do on your Mac, and get back what they delete.</p>
+<p align="center">Get your storage back from AI agents and developer tools.</p>
 <p align="center"><a href="https://fullpurr.rohitswami.com">Website</a> · <a href="#get-it">Get it</a> · <a href="https://github.com/rowhitswami/fullpurr/issues">Report a problem</a> · <a href="CONTRIBUTING.md">Work on it</a></p>
 
+<p align="center"><a href="https://fullpurr.rohitswami.com"><img src="website/public/og.jpg" width="840" alt="A ginger cat stretched out along a shelf that has just been cleared. Beside it: 60 GB free, 51 GB cleared."></a></p>
+
 <p align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="website/public/img/disk-dark.webp"><img src="website/public/img/disk.webp" width="272" alt="118 GB free and 51 GB that can go: finished agent copies, the npm cache, Xcode build files."></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="website/public/img/agents-dark.webp"><img src="website/public/img/agents.webp" width="272" alt="Five agents in a list, each with its activity and its memory. The first one asks a question."></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="website/public/img/memory-dark.webp"><img src="website/public/img/memory.webp" width="272" alt="12.9 of 16 GB of memory used, 4.2 GB swap, and the apps that use the most."></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="website/public/img/project-dark.webp"><img src="website/public/img/project.webp" width="272" alt="A project that isn’t backed up, with a list of earlier versions to go back to."></picture>
 </p>
 
-A small panel in the menu bar for people who work with Claude Code, Codex, Gemini, OpenCode, Aider and other coding agents. It’s free and open source, needs no account, and sends nothing about you anywhere.
+AI agents and developer tools fill a Mac with copies, caches and build files. Fullpurr is a small panel in the menu bar that shows what can go, and clears it when you say so. It also keeps an eye on Claude Code, Codex, Gemini, OpenCode, Aider and other coding agents. It’s free and open source, needs no account, and sends nothing about you anywhere.
 
 ## What it does
+- **Storage:** what you can do without, with the size of each: copies of projects that agents have finished with, Xcode builds, old simulators, and the caches of npm, pip, Gradle, Homebrew, Chrome and others.
 - **Agents:** who waits for you and what they ask, how busy each one is, what it takes, and which servers were left running. One click brings you to the right chat or tab.
 - **Memory and processor:** why the Mac is slow or hot, with the agent or app behind it, and a warning before memory runs out.
-- **Disk:** what you can do without, such as caches and old simulators, with the size of each.
 - **Backup:** a version of your projects after every change, so deleted work can be put back. What exists only on this Mac goes into locked backups in a folder you choose.
 - **Menu bar:** you pick the icon and the numbers beside it.
 

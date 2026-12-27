@@ -1,52 +1,95 @@
-<section class="hero">
+<section class="hero loop" data-clear="{{clear_n}}" data-again="{{again}}">
+<div class="wrap first">
 <div class="words">
 <h1>{{h1}}</h1>
 <p>{{intro}}</p>
 <div class="actions"><a class="button" href="#get">{{get_button}}</a><a class="button plain" href="{{source}}">{{code_button}}</a></div>
-<p class="muted small">{{works_with}}</p>
+<p class="small">{{works_with}} {{made_by}}</p>
 </div>
-<div class="screen">
-<div class="menubar" aria-hidden="true"><span class="on"><svg viewBox="0 0 22 22"><use href="#i-memory"/></svg>{{gb 12.9}}</span><span class="clock">{{clock}}</span><span>9:41</span></div>
-<fieldset class="demo"><legend class="hidden">{{demo_label}}</legend>
-<input type="radio" name="topic" id="topic-agents" checked>
-<input type="radio" name="topic" id="topic-memory">
-<input type="radio" name="topic" id="topic-processor">
-<input type="radio" name="topic" id="topic-disk">
-<input type="radio" name="topic" id="topic-backup">
-{{picture agents agents_alt first}}
-{{picture memory memory_alt}}
-{{picture processor processor_alt}}
-{{picture disk disk_alt}}
-{{picture backup backup_alt}}
-<label for="topic-agents"><span class="hidden">{{agents}}</span></label>
-<label for="topic-memory"><span class="hidden">{{memory}}</span></label>
-<label for="topic-processor"><span class="hidden">{{processor}}</span></label>
-<label for="topic-disk"><span class="hidden">{{disk}}</span></label>
-<label for="topic-backup"><span class="hidden">{{backup}}</span></label>
-</fieldset>
-<p class="note">{{demo_note}}</p>
+<div class="mini" role="group" aria-label="{{mini_label}}">
+<p class="figures"><span><b data-free>{{gb 9}}</b> {{free}}</span><span class="can"><i></i><b data-go>{{gb 51}}</b> {{can_go}}</span></p>
+<div class="gauge" aria-hidden="true"><i class="used"></i><i class="go"></i></div>
+<ul>
+<li data-of="bricks"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#tick"/></svg>{{art bricks}}<span>{{bricks}}</span><span>{{gb 17}}</span></li>
+<li data-of="parcels"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#tick"/></svg>{{art parcels}}<span>{{parcels}}</span><span>{{gb 11}}</span></li>
+<li data-of="copies"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#tick"/></svg>{{art copies}}<span>{{copies}}</span><span>{{gb 9}}</span></li>
+<li data-of="windows"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#tick"/></svg>{{art windows}}<span>{{windows}}</span><span>{{gb 8}}</span></li>
+<li data-of="jar"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#tick"/></svg>{{art jar}}<span>{{jar}}</span><span>{{gb 6}}</span></li>
+</ul>
+<div class="foot"><span class="note"><span class="sample">{{sample}}</span><span class="done"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#tick"/></svg>{{cleared_all}}</span></span><button type="button" class="clear" disabled>{{clear_all}}</button></div>
+<svg class="pointer" viewBox="0 0 24 32" aria-hidden="true"><path d="M3 2v23l6-5.500 4 9.500 4.500-2-4-9H22z" fill="#111" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
 </div>
+</div>
+<div class="shelf">
+<div class="world">
+<div class="board" aria-hidden="true"></div>
+<div class="thing own">{{art own}}<p class="tag">{{own}}</p></div>
+<button type="button" class="thing bricks" data-name="bricks" data-gb="17" disabled>{{art bricks}}<span class="tag"><span class="hidden">{{clear_it}}: </span>{{bricks}} <b>{{gb 17}}</b></span></button>
+<button type="button" class="thing parcels" data-name="parcels" data-gb="11" disabled>{{art parcels}}<span class="tag"><span class="hidden">{{clear_it}}: </span>{{parcels}} <b>{{gb 11}}</b></span></button>
+<button type="button" class="thing copies" data-name="copies" data-gb="9" disabled>{{art copies}}<span class="tag"><span class="hidden">{{clear_it}}: </span>{{copies}} <b>{{gb 9}}</b></span></button>
+<button type="button" class="thing windows" data-name="windows" data-gb="8" disabled>{{art windows}}<span class="tag"><span class="hidden">{{clear_it}}: </span>{{windows}} <b>{{gb 8}}</b></span></button>
+<button type="button" class="thing jar" data-name="jar" data-gb="6" disabled>{{art jar}}<span class="tag"><span class="hidden">{{clear_it}}: </span>{{jar}} <b>{{gb 6}}</b></span></button>
+<div class="cat">
+<div class="trunk"><i></i></div>
+<div class="hips">{{art cat-rear}}</div>
+<div class="front"><i class="chest"></i>{{art cat-paws}}{{art cat-head}}<button type="button" class="pet" disabled><span class="hidden">{{pet}}</span></button><span class="purr" aria-hidden="true">{{purr}}</span></div>
+</div>
+<div class="swing">{{art cat-tail}}</div>
+</div>
+</div>
+<p class="hidden" aria-live="polite" data-said></p>
+<button type="button" class="pause" data-pause="{{pause}}" data-play="{{play}}" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path class="bars" d="M4.500 3v10M11.500 3v10"/><path class="arrow" d="M5 3.200v9.600l8-4.800z"/></svg><span class="hidden">{{pause}}</span></button>
 </section>
 
-<section class="band"><div class="wrap reasons">
-<div class="reason"><div><h2>{{who_title}}</h2><p>{{who_text}}</p>
-<ul class="list"><li>{{who_1}}</li><li>{{who_2}}</li></ul></div>
-<div class="shot cut">{{picture open who_alt}}</div></div>
-
-<div class="reason"><div><h2>{{slow_title}}</h2><p>{{slow_text}}</p>
-<ul class="list"><li>{{slow_1}}</li><li>{{slow_2}}</li></ul></div>
-<div class="shot cut">{{picture memory slow_alt}}</div></div>
-
-<div class="reason"><div><h2>{{back_title}}</h2><p>{{back_text}}</p>
-<ul class="list"><li>{{back_1}}</li><li>{{back_2}}</li></ul></div>
-<div class="shot cut">{{picture project back_alt}}</div></div>
-
-<div class="reason"><div><h2>{{clear_title}}</h2><p>{{clear_text}}</p>
-<ul class="list"><li>{{clear_1}}</li><li>{{clear_2}}</li></ul></div>
-<div class="shot low">{{picture ask clear_alt}}</div></div>
+<section class="band piles"><div class="wrap">
+<h2>{{piles_title}}</h2>
+<div class="tiles">
+<article class="tile mint scene"><div><h3>{{pile_copies}}</h3><p>{{pile_copies_text}}</p></div>{{art copies}}</article>
+<article class="tile sky scene"><div><h3>{{pile_bricks}}</h3><p>{{pile_bricks_text}}</p></div>{{art bricks}}</article>
+<article class="tile coral scene"><div><h3>{{pile_parcels}}</h3><p>{{pile_parcels_text}}</p></div>{{art parcels}}</article>
+<article class="tile pink scene"><div><h3>{{pile_windows}}</h3><p>{{pile_windows_text}}</p></div>{{art windows}}</article>
+<article class="tile sun scene"><div><h3>{{pile_big}}</h3><p>{{pile_big_text}}</p></div><div class="group">{{art phones}}{{art model}}{{art chats}}</div></article>
+</div>
 </div></section>
 
-<section class="pick" id="menubar"><div class="wrap">
+<section class="band ask"><div class="wrap">
+<fieldset class="film scene"><legend class="hidden">{{ask_title}}</legend>
+<input type="radio" name="film" id="film-1" checked><input type="radio" name="film" id="film-2"><input type="radio" name="film" id="film-3">
+<div class="stage">{{picture disk disk_alt}}{{picture clear ask_2_alt}}{{picture cleared ask_3_alt}}</div>
+<div class="steps"><h2>{{ask_title}}</h2>
+<label for="film-1"><i>1</i><span><b>{{ask_1}}</b> {{ask_1_text}}</span></label>
+<label for="film-2"><i>2</i><span><b>{{ask_2}}</b> {{ask_2_text}}</span></label>
+<label for="film-3"><i>3</i><span><b>{{ask_3}}</b> {{ask_3_text}}</span></label>
+<p class="promise"><svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><use href="#tick"/></svg>{{ask_promise}}</p></div>
+</fieldset>
+</div></section>
+
+<section class="night scene loop"><div class="wrap">
+<div class="stack"><h2>{{night_title}}</h2><p>{{night_text}}</p></div>
+<div class="sky-view" aria-hidden="true">{{art night}}</div>
+</div></section>
+
+<section class="band work"><div class="wrap two">
+<div class="rewind scene" ><div class="files" aria-hidden="true">{{art files}}</div>{{picture project back_alt}}</div>
+<div class="stack"><h2>{{work_title}}</h2><p>{{work_text}}</p>
+<ul class="list"><li>{{back_1}}</li><li>{{back_2}}</li><li>{{back_3}}</li></ul></div>
+</div></section>
+
+<section class="band agents"><div class="wrap">
+<fieldset class="topics"><legend class="hidden">{{demo_label}}</legend>
+<input type="radio" name="topic" id="topic-agents" checked><input type="radio" name="topic" id="topic-memory"><input type="radio" name="topic" id="topic-open"><input type="radio" name="topic" id="topic-backup">
+<div class="steps"><h2>{{agents_title}}</h2>
+<label for="topic-agents"><span><b>{{who_title}}</b> {{who_text}}</span></label>
+<label for="topic-memory"><span><b>{{slow_title}}</b> {{slow_text}}</span></label>
+<label for="topic-open"><span><b>{{left_title}}</b> {{left_text}}</span></label>
+<label for="topic-backup"><span><b>{{safe_title}}</b> {{safe_text}}</span></label></div>
+<div class="screen"><div class="menubar" aria-hidden="true"><span class="on"><svg viewBox="0 0 22 22"><use href="#i-memory"/></svg>{{gb 12.9}}</span><span class="clock">{{clock}}</span><span>9:41</span></div>
+<div class="stage">{{picture agents agents_alt}}{{picture memory memory_alt}}{{picture open who_alt}}{{picture backup backup_alt}}</div>
+<p class="note">{{sample}}</p></div>
+</fieldset>
+</div></section>
+
+<section class="band pick" id="menubar"><div class="wrap">
 <div class="strip" aria-hidden="true"><span class="on">
 <svg class="i memory" viewBox="0 0 22 22"><use href="#i-memory"/></svg><svg class="i agents" viewBox="0 0 22 22"><use href="#i-agents"/></svg><svg class="i processor" viewBox="0 0 22 22"><use href="#i-processor"/></svg><svg class="i levels" viewBox="0 0 22 22"><use href="#i-levels"/></svg><svg class="i gauge" viewBox="0 0 22 22"><use href="#i-gauge"/></svg><svg class="i terminal" viewBox="0 0 22 22"><use href="#i-terminal"/></svg><svg class="i pulse" viewBox="0 0 22 22"><use href="#i-pulse"/></svg>
 <span class="n agents"><svg viewBox="0 0 22 22"><use href="#i-terminal"/></svg>3</span><span class="n memory"><svg viewBox="0 0 22 22"><use href="#n-memory"/></svg>{{gb 12.9}}</span><span class="n swap"><svg viewBox="0 0 22 22"><use href="#n-swap"/></svg>{{gb 4.2}}</span><span class="n processor"><svg viewBox="0 0 22 22"><use href="#n-processor"/></svg>{{percent 71}}</span><span class="n disk"><svg viewBox="0 0 22 22"><use href="#n-disk"/></svg>{{gb 118}}</span></span><span class="clock">{{clock}}</span><span>9:41</span></div>
@@ -72,34 +115,37 @@
 </fieldset>
 </div></div></div></section>
 
-<section class="band dark"><div class="wrap">
+<section class="band light"><div class="wrap">
 <h2>{{light_title}}</h2>
+<div class="prints scene" aria-hidden="true">{{art prints}}</div>
 <dl class="numbers"><div><dt>{{light_cpu}}</dt><dd>{{light_cpu_text}}</dd></div><div><dt>{{light_memory}}</dt><dd>{{light_memory_text}}</dd></div><div><dt>{{light_disk}}</dt><dd>{{light_disk_text}}</dd></div><div><dt>{{light_time}}</dt><dd>{{light_time_text}}</dd></div></dl>
 <p class="muted small">{{light_note}}</p>
 </div></section>
 
-<section class="band" id="get"><div class="wrap two">
+<section class="band get" id="get"><div class="wrap two">
 <div class="stack"><h2>{{get_title}}</h2>
 <p>{{get_text}}</p>
-<p><a href="{{source}}">{{code_button}}</a></p></div>
-<article class="stack" data-copy="{{copy}}" data-copied="{{copied}}" data-failed="{{copy_failed}}">
+<p class="maker">{{made_by}}</p>
+<div class="actions"><a class="button" href="{{source}}">{{code_button}}</a></div></div>
+<article class="stack terminal" data-copy="{{copy}}" data-copied="{{copied}}" data-failed="{{copy_failed}}">
 <p>{{get_how}}</p>
 <pre><code>git clone {{source}}
 cd {{folder}}
 scripts/build.sh --install</code></pre>
-<p class="muted small">{{get_need}}</p></article>
+<p class="small">{{get_need}}</p></article>
 </div></section>
 
-<section class="band raised"><div class="wrap two"><h2>{{stays_title}}</h2>
+<section class="band quiet"><div class="wrap two"><h2>{{stays_title}}</h2>
 <div class="stack"><p>{{stays_text}}</p>
 <p><a href="/privacy/">{{stays_link}}</a></p></div>
 </div></section>
 
-<section class="band cream"><div class="wrap"><h2>{{guides_title}}</h2>{{guide_list}}</div></section>
+<section class="band quiet"><div class="wrap two"><h2>{{faq_title}}</h2><div>{{faq}}</div></div></section>
 
-<section class="band"><div class="wrap two"><h2>{{faq_title}}</h2><div>{{faq}}</div></div></section>
+<section class="band more"><div class="wrap"><h2>{{guides_title}}</h2>{{guide_list}}</div></section>
 
 <svg class="hidden" aria-hidden="true">
+<symbol id="tick" viewBox="0 0 16 16"><rect width="16" height="16" rx="5" fill="currentColor"/><path d="m4.300 8.300 2.500 2.600 4.900-5.500" fill="none" stroke="var(--on-tick, #fff)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-memory" viewBox="0 0 22 22"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7" opacity=".3"/><circle cx="11" cy="11" r="7" pathLength="100" stroke-dasharray="80 100" stroke-linecap="round" transform="rotate(-90 11 11)"/></g></symbol>
 <symbol id="i-agents" viewBox="0 0 22 22"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" transform="rotate(-70 11 11)"><circle cx="11" cy="11" r="7" pathLength="100" stroke-dasharray="9 11 9 51 0 20" opacity=".3" transform="rotate(216 11 11)"/><circle cx="11" cy="11" r="7" pathLength="100" stroke-dasharray="9 11 9 11 9 51"/></g></symbol>
 <symbol id="i-processor" viewBox="0 0 22 22"><g fill="currentColor"><g opacity=".28"><rect x="1.5" y="4" width="2.4" height="14" rx="1.2"/><rect x="5.7" y="4" width="2.4" height="14" rx="1.2"/><rect x="9.9" y="4" width="2.4" height="14" rx="1.2"/><rect x="14.1" y="4" width="2.4" height="14" rx="1.2"/><rect x="18.3" y="4" width="2.4" height="14" rx="1.2"/></g><rect x="1.5" y="13" width="2.4" height="5" rx="1.2"/><rect x="5.7" y="10" width="2.4" height="8" rx="1.2"/><rect x="9.9" y="11.5" width="2.4" height="6.5" rx="1.2"/><rect x="14.1" y="7" width="2.4" height="11" rx="1.2"/><rect x="18.3" y="8" width="2.4" height="10" rx="1.2"/></g></symbol>

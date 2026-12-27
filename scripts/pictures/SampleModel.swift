@@ -34,7 +34,8 @@ import AppCore
                 results.append(CleanResult(item: item, outcome: .done))
                 await finished(results.last!)
             }
-            mac.free += 17_300_000_000
+            // In the sample, only what takes space on the disk is a simulator.
+            mac.free += items.reduce(0) { if case .simulator = $1.action { $0 + $1.bytes } else { $0 } }
             return results
         }), store: store)
     // The last hour of the Mac, and the last minutes of each agent.
@@ -65,7 +66,7 @@ import AppCore
 /// Leads through every page and state worth looking at.
 @MainActor func tour(settings: URL, everything: Bool = true, _ look: (_ name: String, _ panel: AppModel) async -> Void) async {
     let panel = await model(of: SampleMac(), settings: settings)
-    for (name, page) in [("agents", AppModel.Page.agents), ("memory", .memory), ("processor", .processor), ("disk", .disk), ("backup", .backup)] + (everything ? [("history", .history), ("settings", .settings), ("code", .code)] : []) {
+    for (name, page) in [("agents", AppModel.Page.agents), ("memory", .memory), ("disk", .disk), ("backup", .backup)] + (everything ? [("processor", .processor), ("history", .history), ("settings", .settings), ("code", .code)] : []) {
         panel.go(page)
         await look(name, panel)
     }
@@ -75,11 +76,17 @@ import AppCore
     panel.openAgents = []
     await panel.open(Samples.projects[1])
     await look("project", panel)
+    panel.go(.disk)
+    panel.reviewClear()
+    await look("clear", panel)
+    await panel.perform()
+    await look("cleared", panel)
+    guard everything else { return }
+
+    panel.leavePlan()
     panel.go(.agents)
     panel.reviewTidyUp()
     await look("ask", panel)
-    guard everything else { return }
-
     await panel.perform()
     await look("done", panel)
     panel.leavePlan()

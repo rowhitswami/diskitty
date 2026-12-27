@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { phrases } from './tools/phrases.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(here, 'src');
@@ -48,6 +49,10 @@ async function asset(file) {
 }
 const style = await asset('style.css');
 const script = await asset('site.js');
+/** Only the home page needs these. */
+const homeStyle = await asset('home.css'), homeScript = await asset('home.js');
+/** A drawing from src/art, written into the page so that its parts can move. */
+const art = Object.fromEntries(await Promise.all((await readdir(path.join(src, 'art'))).map(async (f) => [f.slice(0, -4), (await read('art', f)).trim()])));
 
 // Languages. Each has the same texts as English, and its own folder: /de/, /ja/ and so on.
 
@@ -66,8 +71,11 @@ for (const code of site.languages) {
 const english = languages[0];
 
 const pages = [];
+/** Who made it, with a link to their page. */
+const madeBy = (t) => `<span class="whole">${escape(t.made_by).replace(site.maker, `<a href="${site.makerUrl}" rel="author">${site.maker.replace(' ', '&nbsp;')}</a>`)}</span>`;
+const maker = { '@type': 'Person', name: site.maker, url: site.makerUrl };
 /** `address` is the same for a page in all its languages, such as "guides/". `others` are the languages it exists in. */
-function layout({ language = english, address, title, description, body, data = [], noindex = false, others = [english] }) {
+function layout({ language = english, address, title, description, body, data = [], noindex = false, others = [english], isHome = false }) {
   const { t, root, code } = language;
   const at = (l) => site.siteUrl + l.root + address;
   pages.push({ url: root + address, language, address, title, description, noindex, others });
@@ -83,10 +91,11 @@ function layout({ language = english, address, title, description, body, data = 
 <meta name="referrer" content="no-referrer">
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
+<meta name="author" content="${site.maker}">
 ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${at(language)}">`}
 ${alternate}
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffc926" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#263a6b" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${site.name}">
 <meta property="og:title" content="${escape(title)}">
@@ -97,7 +106,7 @@ ${alternate}
 <link rel="icon" href="/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="${style}">
-<script src="${script}" defer></script>
+<script src="${script}" defer></script>${isHome ? `\n<link rel="stylesheet" href="${homeStyle}">\n<script src="${homeScript}" defer></script>` : ''}
 ${data.map((d) => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...d }).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>
@@ -110,6 +119,8 @@ ${data.map((d) => `<script type="application/ld+json">${JSON.stringify({ '@conte
 ${body}
 </main>
 <footer><div class="wrap">
+<img class="sleeper" src="/img/cat.svg" width="620" height="270" alt="" loading="lazy">
+<p class="maker">${madeBy(t)}</p>
 <nav aria-label="${escape(t.support)}">${link('guides/', t.guides)}${link('/privacy/', t.privacy)}${link('/support/', t.support)}${link(`${site.source}/blob/main/LICENSE`, t.licence)}</nav>
 ${languages.length > 1 ? `<nav aria-label="${escape(t.languages)}">${languages.map((l) => `<a href="${l.root}${others.includes(l) ? address : ''}" lang="${l.code}" hreflang="${l.code}"${l === language ? ' aria-current="true"' : ''}>${escape(l.t.language)}</a>`).join('')}</nav>` : ''}
 <p>${t.independent}</p>
@@ -118,25 +129,17 @@ ${languages.length > 1 ? `<nav aria-label="${escape(t.languages)}">${languages.m
 </html>
 `;
 }
-/** Japanese has no spaces, so browsers break large headings in the middle of a word. This marks where a phrase ends: after a word in hiragana, before one that isn't. */
-function phrases(text) {
-  let marked = '', last = '';
-  for (const { segment } of new Intl.Segmenter('ja', { granularity: 'word' }).segment(text)) {
-    if (last.endsWith('、') || (/\p{sc=Hiragana}$/u.test(last) && /^[^\p{sc=Hiragana}\p{P}\s]/u.test(segment))) marked += '<wbr>';
-    marked += segment;
-    last = segment;
-  }
-  return marked.replace(/(空き|使い|巻き|繰り)<wbr>(?=容量|終え|戻|返)/g, '$1');
-}
 /** Where a command may break on a phone: not inside "--staged", and in a long path only after a slash. Copying still gives the command as it is. */
 const breakable = (html) => html.replace(/<code>([^<]*)<\/code>/g, (_, text) => `<code>${text.replace(/\S+/g, (word) => (word.length > 20 && word.includes('/') ? word.replaceAll('/', '/<wbr>') : word.includes('-') ? `<span>${word}</span>` : word))}</code>`);
 async function write(url, html) {
-  if (url.startsWith('/ja/')) html = html.replace(/<(h[12])([^>]*)>([^<]+)<\/\1>/g, (_, tag, more, text) => `<${tag}${more}>${phrases(text)}</${tag}>`);
+  const code = html.match(/<html lang="([^"]+)/)[1];
+  if (['ja', 'zh-Hans'].includes(code)) html = html.replace(/<(h[123])([^>]*)>([^<]+)<\/\1>/g, (_, tag, more, text) => `<${tag}${more}>${phrases(text, code)}</${tag}>`);
   const file = path.join(dist, url.endsWith('/') ? url + 'index.html' : url);
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, html);
 }
 
+const banner = (title, teaser) => `<header class="banner"><div class="wrap"><h1>${escape(title)}</h1><p>${escape(teaser)}</p></div></header>`;
 const guideList = (l, list, h = 'h3') => `<ul class="guides">${list.map((g) => `<li><a href="${l.root}guides/${g.slug}/"><${h}>${escape(g.title)}</${h}><p class="muted small">${escape(g.teaser)}</p></a></li>`).join('')}</ul>`;
 
 for (const l of languages) {
@@ -146,17 +149,20 @@ for (const l of languages) {
 
   // Home page
   const pictures = (name) => (existsSync(path.join(dist, 'img', code, `${name}.webp`)) ? `/img/${code}/${name}` : `/img/${name}`);
-  const home = (await read('home.html')).replace(/\{\{picture (\w+) (\w+)( first)?\}\}/g, (_, name, alt, first) =>
+  const home = (await read('home.html')).replace(/\{\{art ([\w-]+)\}\}/g, (_, name) => art[name]).replace(/\{\{picture (\w+) (\w+)( first)?\}\}/g, (_, name, alt, first) =>
     `<picture><source srcset="${pictures(name)}-dark.webp" media="(prefers-color-scheme: dark)"><img src="${pictures(name)}.webp" width="680" height="880" alt="${escape(t[alt])}" ${first ? 'fetchpriority="high"' : 'loading="lazy"'}></picture>`);
   const faq = Array.from({ length: 20 }, (_, i) => [t[`faq_${i + 1}q`], t[`faq_${i + 1}a`]]).filter(([q]) => q);
   await write(root, layout({
-    language: l, address: '', others: languages, title: t.title, description: t.description,
+    language: l, address: '', others: languages, isHome: true, title: t.title, description: t.description,
     data: [
-      { '@type': 'SoftwareApplication', name: site.name, operatingSystem: site.system, applicationCategory: 'DeveloperApplication', url: site.siteUrl + root, image: `${site.siteUrl}/og.jpg`, description: t.description, inLanguage: languages.map((o) => o.code), isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, license: 'https://www.gnu.org/licenses/gpl-3.0.html', sameAs: site.source },
+      { '@type': 'SoftwareApplication', name: site.name, operatingSystem: site.system, applicationCategory: 'DeveloperApplication', url: site.siteUrl + root, image: `${site.siteUrl}/og.jpg`, description: t.description, inLanguage: languages.map((o) => o.code), isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, license: 'https://www.gnu.org/licenses/gpl-3.0.html', author: maker, sameAs: site.source },
       { '@type': 'FAQPage', inLanguage: code, mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     ],
     body: fill(home, {
       ...Object.fromEntries(Object.entries(t).map(([key, text]) => [key, escape(text)])),
+      made_by: madeBy(t),
+      clear_all: escape(t.clear_n.replace('#', number(code, 51, { style: 'unit', unit: 'gigabyte' }))),
+      cleared_all: escape(t.cleared_n.replace('#', number(code, 51, { style: 'unit', unit: 'gigabyte' }))),
       faq: faq.map(([q, a]) => `<details><summary>${escape(q)}</summary><p>${escape(a)}</p></details>`).join('\n'),
       guide_list: guideList(shown, shown.guides),
     }, code),
@@ -166,7 +172,7 @@ for (const l of languages) {
   if (!guides.length) continue;
   await write(`${root}guides/`, layout({
     language: l, address: 'guides/', others: guideLanguages, title: t.guides_page_title, description: t.guides_page_description,
-    body: `<div class="wrap page"><header><h1>${escape(t.guides_h1)}</h1><p>${escape(t.guides_teaser)}</p></header>${guideList(l, guides, 'h2')}</div>`,
+    body: `${banner(t.guides_h1, t.guides_teaser)}<div class="wrap page">${guideList(l, guides, 'h2')}</div>`,
   }));
   for (const g of guides) {
     const address = `guides/${g.slug}/`;
@@ -182,15 +188,15 @@ for (const l of languages) {
     await write(root + address, layout({
       language: l, address, others: guideLanguages.filter((o) => o.guides.some((x) => x.slug === g.slug)), title: g.heading, description: g.description,
       data: [
-        { '@type': 'TechArticle', headline: g.title, description: g.description, datePublished: g.date, dateModified: g.date, inLanguage: code, author: { '@type': 'Organization', name: site.name, url: site.siteUrl }, image: `${site.siteUrl}/og.jpg`, mainEntityOfPage: site.siteUrl + root + address },
+        { '@type': 'TechArticle', headline: g.title, description: g.description, datePublished: g.date, dateModified: g.date, inLanguage: code, author: maker, publisher: { '@type': 'Organization', name: site.name, url: site.siteUrl }, image: `${site.siteUrl}/og.jpg`, mainEntityOfPage: site.siteUrl + root + address },
         { '@type': 'BreadcrumbList', itemListElement: [[t.guides, `${root}guides/`], [g.title, root + address]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item: site.siteUrl + item })) },
       ],
-      body: `<div class="wrap page"><header><h1>${escape(g.title)}</h1><p>${escape(g.teaser)}</p></header>
+      body: `${banner(g.title, g.teaser)}<div class="wrap page">
 <article data-copy="${escape(t.copy)}" data-copied="${escape(t.copied)}" data-failed="${escape(t.copy_failed)}">${body}
 <aside class="promo"><h2>${escape(g.promo)}</h2><p>${g.promotext}</p><a class="button" href="${root}">${escape(t.see_app)}</a></aside>
 </article>
 <nav class="contents" aria-label="${escape(t.on_this_page)}"><strong>${escape(t.on_this_page)}</strong><ul>${parts.join('')}</ul></nav></div>
-<section class="band cream"><div class="wrap"><h2>${escape(t.more_guides)}</h2>${guideList(l, more)}</div></section>`,
+<section class="band more"><div class="wrap"><h2>${escape(t.more_guides)}</h2>${guideList(l, more)}</div></section>`,
     }));
   }
 }
@@ -199,7 +205,7 @@ for (const l of languages) {
 for (const file of await pagesIn('pages')) {
   const page = parse(await read('pages', file), file);
   const address = file === '404.html' ? '404.html' : `${file.slice(0, -5)}/`;
-  await write(`/${address}`, layout({ address, title: page.title, description: page.description, noindex: file === '404.html', body: `<div class="wrap page"><header><h1>${escape(page.heading)}</h1><p>${escape(page.teaser)}</p></header><article data-copy="${english.t.copy}" data-copied="${english.t.copied}" data-failed="${english.t.copy_failed}">${page.body}</article></div>` }));
+  await write(`/${address}`, layout({ address, title: page.title, description: page.description, noindex: file === '404.html', body: `${banner(page.heading, page.teaser)}<div class="wrap page"><article data-copy="${english.t.copy}" data-copied="${english.t.copied}" data-failed="${english.t.copy_failed}">${page.body}</article></div>` }));
 }
 
 // What search engines, AI assistants and the server read
@@ -216,7 +222,7 @@ await writeFile(path.join(dist, `${site.indexKey}.txt`), site.indexKey);
 await writeFile(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${site.siteUrl}/sitemap.xml\n`);
 await writeFile(path.join(dist, 'llms.txt'), `# ${site.name}
 
-> A Mac menu bar app for people who work with AI coding agents such as Claude Code and Codex. It shows what each agent is working on, which one waits for an answer, and what they take from the Mac in memory, processor and disk. It keeps versions and locked backups of projects, and clears what tools can make again. Free and open source under the GPL-3.0, ${site.system}, Intel and Apple silicon.
+> A Mac menu bar app that gets back the storage that AI coding agents and developer tools fill up: copies of projects that agents such as Claude Code and Codex leave behind, Xcode build files, simulators, and the caches of npm, pip, Gradle, Homebrew, Chrome and others. It lists what can go with its size, and deletes only after a yes. It also shows what each agent is working on, which one waits for an answer and what they take from the Mac, and keeps versions and locked backups of projects. Free and open source under the GPL-3.0, ${site.system}, Intel and Apple silicon. Made by ${site.maker}.
 
 ${site.name} stays on the Mac: no account, no analytics, and nothing about the user's work is sent anywhere.
 

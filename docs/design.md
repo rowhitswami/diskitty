@@ -31,6 +31,15 @@ Eight icons, five numbers, one or two lines. People choose, and the choice is sh
 - Every error says what to do next.
 - Demo names: Sam, Alex, Recipe app, Landing page, Blog, Budget sheet, Photo sorter.
 
+## The website
+The app is quiet, its website is cheerful. It opens with the reason people come: getting storage back.
+
+- **One story on top.** Things that tools can make again crowd a cat off its shelf. Somebody presses Clear, they pop one after another, and the cat stretches out. The figures are sample data and say so. The pictures of the panel are the real app.
+- Sunny yellow by day, a blue room by night, and one colour for each section.
+- Things move once, when they are first seen. Only the cats go on, breathing and dreaming. One button stops everything, with Reduce Motion nothing moves, and without a script everything is still there to read.
+- The drawings in `website/src/art` are SVG made by hand. No video, no packages and no fonts to load: headings are in Avenir Next, which every Mac has.
+- After a change, look at it by day and by night, on a phone, and in German and Japanese. `node website/tools/og.mjs` makes the pictures for shared links anew.
+
 ## Languages
 - In code, every text is in English: `localized("Stop all")`, or directly in `Text("…")`, `Button("…")` and `.help("…")`. Whole sentences only, never put together from pieces, because the order of words differs. Lists are joined with `listed([…])`.
 - `node scripts/texts.mjs` collects them into `Texts/Localizable.xcstrings`. A text whose meaning isn't clear on its own gets a `comment` there.
