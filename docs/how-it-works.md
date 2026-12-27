@@ -11,7 +11,7 @@ Fullpurr is one native Mac app without a server, an account or packages from oth
 - **Stopping** means asking a program to end (`SIGTERM`), and saying so if it doesn't. It is never forced. Only known kinds of developer tools can be stopped. A server that only waits for visitors has nothing to lose. Anything else that was left running, such as an import or a bot, may still be at a job. So it is never part of "Stop all", and only stops when someone stops that one by name.
 
 ## Versions of projects
-- The app finds projects in the usual places of the home folder, and wherever agents have worked in it. A new project an agent starts in is found within half a minute. Projects on other disks aren't found, because a clone only works on the same one.
+- The app finds projects that use git in the usual places of the home folder, and wherever agents have worked in it. A new project an agent starts in is found within half a minute. Projects on other disks aren't found, because a clone only works on the same one.
 - macOS reports a change, and a few seconds later the app takes a version. Only files that changed are cloned, and a clone takes no space until one of the two changes.
 - Clones are locked, so a stray `rm -rf` can't remove them.
 - Folders that tools make again, such as `node_modules`, are left out, and so are projects with more than 150,000 files.

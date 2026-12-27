@@ -57,7 +57,7 @@
   "night_title": "Ele arruma enquanto você está fora",
   "night_text": "Ative nos ajustes. Uma vez por dia, quando não há ninguém no Mac, o {{name}} apaga o que suas ferramentas conseguem criar ou baixar de novo. Todo o resto espera por você.",
   "work_title": "Recupere seu trabalho também",
-  "work_text": "Às vezes os agentes apagam demais. O {{name}} guarda uma versão dos seus projetos depois de cada mudança, avisa quando arquivos somem e os traz de volta.",
+  "work_text": "Às vezes os agentes apagam demais. O {{name}} guarda uma versão dos seus projetos git depois de cada mudança, avisa quando arquivos somem e os traz de volta.",
   "agents_title": "Fique de olho nos seus agentes",
   "clock": "Dom. 27 de dez.",
   "demo_label": "O painel com dados de exemplo. Escolha um assunto.",

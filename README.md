@@ -17,7 +17,7 @@ AI agents and developer tools fill a Mac with copies, caches and build files. Fu
 - **Storage:** what you can do without, with the size of each: copies of projects that agents have finished with, Xcode builds, old simulators, and the caches of npm, pip, Gradle, Homebrew, Chrome and others.
 - **Agents:** who waits for you and what they ask, how busy each one is, what it takes, and which servers were left running. One click brings you to the right chat or tab.
 - **Memory and processor:** why the Mac is slow or hot, with the agent or app behind it, and a warning before memory runs out.
-- **Backup:** a version of your projects after every change, so deleted work can be put back. What exists only on this Mac goes into locked backups in a folder you choose.
+- **Backup:** a version of your git projects after every change, so deleted work can be put back. What exists only on this Mac goes into locked backups in a folder you choose.
 - **Menu bar:** you pick the icon and the numbers beside it.
 
 ## Get it

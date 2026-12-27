@@ -57,7 +57,7 @@
   "night_title": "Il nettoie en votre absence",
   "night_text": "Activez-le dans les réglages. Une fois par jour, quand personne n’est devant le Mac, {{name}} efface ce que vos outils peuvent recréer ou retélécharger. Tout le reste vous attend.",
   "work_title": "Récupérez aussi votre travail",
-  "work_text": "Les agents en suppriment parfois trop. {{name}} garde une version de vos projets après chaque modification, vous prévient si des fichiers manquent et les remet en place.",
+  "work_text": "Les agents en suppriment parfois trop. {{name}} garde une version de vos projets git après chaque modification, vous prévient si des fichiers manquent et les remet en place.",
   "agents_title": "Gardez un œil sur vos agents",
   "clock": "Dim. 27 déc.",
   "demo_label": "Le panneau avec des données d’exemple. Choisissez un sujet.",

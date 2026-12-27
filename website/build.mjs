@@ -222,7 +222,7 @@ await writeFile(path.join(dist, `${site.indexKey}.txt`), site.indexKey);
 await writeFile(path.join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${site.siteUrl}/sitemap.xml\n`);
 await writeFile(path.join(dist, 'llms.txt'), `# ${site.name}
 
-> A Mac menu bar app that gets back the storage that AI coding agents and developer tools fill up: copies of projects that agents such as Claude Code and Codex leave behind, Xcode build files, simulators, and the caches of npm, pip, Gradle, Homebrew, Chrome and others. It lists what can go with its size, and deletes only after a yes. It also shows what each agent is working on, which one waits for an answer and what they take from the Mac, and keeps versions and locked backups of projects. Free and open source under the GPL-3.0, ${site.system}, Intel and Apple silicon. Made by ${site.maker}.
+> A Mac menu bar app that gets back the storage that AI coding agents and developer tools fill up: copies of projects that agents such as Claude Code and Codex leave behind, Xcode build files, simulators, and the caches of npm, pip, Gradle, Homebrew, Chrome and others. It lists what can go with its size, and deletes only after a yes. It also shows what each agent is working on, which one waits for an answer and what they take from the Mac, and keeps versions and locked backups of git projects. Free and open source under the GPL-3.0, ${site.system}, Intel and Apple silicon. Made by ${site.maker}.
 
 ${site.name} stays on the Mac: no account, no analytics, and nothing about the user's work is sent anywhere.
 

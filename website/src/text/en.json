@@ -57,7 +57,7 @@
   "night_title": "It can tidy up while you’re away",
   "night_text": "Switch it on in Settings. Once a day, when nobody is at the Mac, {{name}} clears what your tools can make again. Everything else waits for you.",
   "work_title": "Get your work back, too",
-  "work_text": "Agents sometimes delete too much. {{name}} keeps a version of your projects after every change, tells you when files are gone, and puts them back.",
+  "work_text": "Agents sometimes delete too much. {{name}} keeps a version of your git projects after every change, tells you when files are gone, and puts them back.",
   "agents_title": "Keep an eye on your agents",
   "clock": "Sun 27 Dec",
   "demo_label": "The panel with sample data. Choose a topic.",

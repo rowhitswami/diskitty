@@ -57,7 +57,7 @@
   "night_title": "Limpia mientras no estás",
   "night_text": "Actívalo en los ajustes. Una vez al día, cuando no hay nadie en el Mac, {{name}} borra lo que tus herramientas pueden crear o descargar de nuevo. Todo lo demás te espera.",
   "work_title": "Recupera también tu trabajo",
-  "work_text": "A veces los agentes borran de más. {{name}} guarda una versión de tus proyectos después de cada cambio, te avisa si faltan archivos y los devuelve a su sitio.",
+  "work_text": "A veces los agentes borran de más. {{name}} guarda una versión de tus proyectos de git después de cada cambio, te avisa si faltan archivos y los devuelve a su sitio.",
   "agents_title": "No pierdas de vista a tus agentes",
   "clock": "dom 27 dic",
   "demo_label": "El panel con datos de ejemplo. Elige un tema.",

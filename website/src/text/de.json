@@ -57,7 +57,7 @@
   "night_title": "Räumt auf, wenn du weg bist",
   "night_text": "Schalte es in den Einstellungen ein. Einmal am Tag, wenn niemand am Mac ist, löscht {{name}}, was deine Tools neu anlegen oder neu laden können. Alles andere wartet auf dich.",
   "work_title": "Hol dir auch deine Arbeit zurück",
-  "work_text": "Agenten löschen manchmal zu viel. {{name}} sichert nach jeder Änderung eine Version deiner Projekte, sagt Bescheid, wenn Dateien fehlen, und holt sie zurück.",
+  "work_text": "Agenten löschen manchmal zu viel. {{name}} sichert nach jeder Änderung eine Version deiner Git-Projekte, sagt Bescheid, wenn Dateien fehlen, und holt sie zurück.",
   "agents_title": "Behalte deine Agenten im Blick",
   "clock": "So. 27. Dez.",
   "demo_label": "Das Fenster mit Beispieldaten. Wähle ein Thema.",
