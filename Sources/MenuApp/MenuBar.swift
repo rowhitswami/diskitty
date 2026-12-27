@@ -9,6 +9,7 @@ final class MenuBar: NSObject {
     private let model: AppModel
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let window: SheetWindow
+    private let started = Uptime.now
     private var clicksOutside: Any?
     private var look: MenuBarLook?
 
@@ -31,11 +32,28 @@ final class MenuBar: NSObject {
 
     func toggle() { model.isOpen ? close() : open() }
 
+    /// Right after the start, macOS needs a moment to find a place for the icon. If there's no room for one, five seconds are enough.
+    func isReady() async {
+        var before: NSRect?
+        while Uptime.now < started + 5 {
+            let now = place?.icon
+            if now != nil, now == before { return }
+            before = now
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    private var place: (icon: NSRect, screen: NSScreen)? {
+        guard let button = item.button, let bar = button.window else { return nil }
+        let icon = bar.convertToScreen(button.convert(button.bounds, to: nil)), screens = NSScreen.screens
+        return PanelPlace.screen(of: icon, among: screens.map(\.frame)).map { (icon, screens[$0]) }
+    }
+
     func open(at page: AppModel.Page? = nil) {
-        guard let button = item.button, let bar = button.window else { return }
         if !model.isOpen {
-            window.show(under: bar.convertToScreen(button.convert(button.bounds, to: nil)), on: bar.screen ?? .main)
-            button.highlight(true)
+            let found = place
+            window.show(under: found?.icon, on: found?.screen ?? .main)
+            item.button?.highlight(true)
             clicksOutside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
                 // Clicks in the system's file window belong to another program, but they aren't outside.
                 Task { @MainActor in if NSApp.modalWindow == nil { self?.close() } }
@@ -135,6 +153,20 @@ final class MenuBar: NSObject {
     @objc private func quit() { NSApp.terminate(nil) }
 }
 
+/// Where the panel goes. It has to be seen, whatever macOS says about the icon.
+enum PanelPlace {
+    /// The screen whose menu bar holds the icon. Nil until macOS has found a place for it, and when there are so many that it leaves some out.
+    static func screen(of icon: NSRect, among screens: [NSRect]) -> Int? {
+        screens.firstIndex { icon.width > 0 && $0.minX <= icon.minX && icon.maxX <= $0.maxX && abs(icon.midY - $0.maxY) < 60 }
+    }
+
+    /// The upper left corner of the sheet: under the icon, or at the upper right of the screen if there is none. `area` is what the menu bar and the Dock leave free.
+    static func corner(under icon: NSRect?, in area: NSRect) -> NSPoint {
+        let left = (icon?.midX ?? area.maxX) - Theme.width / 2
+        return NSPoint(x: max(min(left, area.maxX - Theme.width - 8), area.minX + 8), y: min((icon?.minY ?? area.maxY) - 6, area.maxY))
+    }
+}
+
 /// A clear window that only holds the sheet. Clicks beside the sheet go to whatever is behind it.
 @MainActor
 final class SheetWindow: NSPanel {
@@ -165,11 +197,11 @@ final class SheetWindow: NSPanel {
         if NSApp.modalWindow == nil { onDismiss() }
     }
 
-    func show(under icon: NSRect, on screen: NSScreen?) {
-        let area = screen?.visibleFrame ?? icon
-        let half = Theme.width / 2
-        let x = min(max(icon.midX, area.minX + half + 8), area.maxX - half - 8)
-        setFrameOrigin(NSPoint(x: x - frame.width / 2, y: icon.minY - 6 - frame.height))
+    func show(under icon: NSRect?, on screen: NSScreen?) {
+        if let screen {
+            let corner = PanelPlace.corner(under: icon, in: screen.visibleFrame)
+            setFrameTopLeftPoint(NSPoint(x: corner.x - Theme.shadowRoom, y: corner.y))
+        }
         // A new view each time, so nothing in it keeps running while it's hidden.
         contentView = FirstClickView(rootView: PanelView(model: model))
         alphaValue = 0

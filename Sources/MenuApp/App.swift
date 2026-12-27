@@ -53,6 +53,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task {
                 // A message from an agent leads to it. If it's gone, the list shows what's there now.
                 if let agent, await model.show(agent: agent) { return }
+                // A click on an older message can also be what starts the app.
+                await menuBar.isReady()
                 menuBar.open(at: notice.page)
             }
         }
@@ -74,18 +76,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 await model.upkeep()
             } else {
                 // The first time, the panel opens by itself. Otherwise nobody would know where the app is.
-                try? await Task.sleep(for: .seconds(0.6))
+                await menuBar.isReady()
                 if !model.isOpen { menuBar.open() }
             }
             await watcher.checkDisk()
         }
     }
 
-    /// A double click on a backup. That can also be what starts the app, and then the icon needs a moment.
+    /// A double click on a backup. That can also be what starts the app, and then this comes before everything else.
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let file = urls.first(where: { $0.pathExtension == Product.fileType }) else { return }
         Task {
-            if menuBar == nil { try? await Task.sleep(for: .seconds(0.8)) }
+            while menuBar == nil { try? await Task.sleep(for: .milliseconds(50)) }
+            await menuBar?.isReady()
             await model.choose(file)
             menuBar?.open(at: .unpack)
         }

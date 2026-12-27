@@ -180,6 +180,31 @@ import Testing
         #expect(look.icon == .memory && look.entries.isEmpty && look.image().size.width >= 16)
     }
 
+    // MARK: Where it opens
+
+    let screen = NSRect(x: 0, y: 0, width: 1470, height: 956), free = NSRect(x: 0, y: 70, width: 1470, height: 853)
+
+    @Test func opensUnderTheIcon() {
+        let icon = NSRect(x: 949, y: 927.5, width: 81, height: 24)
+        #expect(PanelPlace.screen(of: icon, among: [screen]) == 0)
+        #expect(PanelPlace.corner(under: icon, in: free) == NSPoint(x: 949 + 40.5 - Theme.width / 2, y: 921.5))
+        // Next to the edge, all of it is still on the screen.
+        #expect(PanelPlace.corner(under: NSRect(x: 1400, y: 927.5, width: 60, height: 24), in: free).x == 1470 - 8 - Theme.width)
+        // On the screen to the left, whose menu bar is higher up.
+        let left = NSRect(x: -1920, y: 200, width: 1920, height: 1080), there = NSRect(x: -400, y: 1256, width: 81, height: 24)
+        #expect(PanelPlace.screen(of: there, among: [screen, left]) == 1)
+    }
+
+    /// A double click on a backup can be what starts the app. Then there's no icon yet, and once the panel opened where nobody could see it.
+    @Test func opensWhereItCanBeSeenWithoutAnIcon() {
+        for nowhere in [NSRect.zero, NSRect(x: 0, y: -24, width: 81, height: 24), NSRect(x: 0, y: 0, width: 81, height: 24), NSRect(x: -3000, y: 930, width: 81, height: 24)] {
+            #expect(PanelPlace.screen(of: nowhere, among: [screen]) == nil)
+        }
+        #expect(PanelPlace.corner(under: nil, in: free) == NSPoint(x: 1470 - 8 - Theme.width, y: free.maxY - 6))
+        // While the menu bar hides, the icon is above the screen.
+        for height in [957.0, 970, 1000] { #expect(PanelPlace.corner(under: NSRect(x: 949, y: height, width: 81, height: 24), in: screen).y <= screen.maxY) }
+    }
+
     // MARK: The picture
 
     @Test func showsTheChosenNumbersInAFixedOrder() {
