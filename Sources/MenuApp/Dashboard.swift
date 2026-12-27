@@ -78,7 +78,7 @@ private struct Strip: View {
                     VStack(spacing: 6) {
                         Dial(symbol: cell.symbol, reading: cell.reading, level: level, isLive: model.isOpen && cell.value != nil)
                             .animation(.smooth(duration: 0.6), value: model.isOpen)
-                            .animation(.smooth(duration: 0.6), value: cell.reading)
+                            .animation(.smooth(duration: 0.35), value: cell.reading)
                         // The open one says its name, because its number is right below. The others say their number.
                         Text(page == topic ? cell.name : cell.value ?? "–").font(.system(size: 11, weight: .semibold)).monospacedDigit().contentTransition(.numericText())
                     }
@@ -113,14 +113,17 @@ private struct Strip: View {
         let reading: Dial.Reading
     }
 
+    /// In hundredths, for what changes every few seconds. A ring can't show less, and what nobody can see shouldn't move.
+    private func moving(_ share: Double?) -> Dial.Reading { .share(((share ?? 0) * 100).rounded() / 100) }
+
     private func cell(_ page: AppModel.Page) -> Cell {
         switch page {
         case .memory:
             let m = model.memory
-            return Cell(name: localized("Memory"), symbol: "memorychip", value: m.map { formatMemory($0.used) }, reading: .share(m.map { Double($0.used) / Double(max($0.total, 1)) } ?? 0))
+            return Cell(name: localized("Memory"), symbol: "memorychip", value: m.map { formatMemory($0.used) }, reading: moving(m.map { Double($0.used) / Double(max($0.total, 1)) }))
         case .processor:
             let share = model.processor?.share
-            return Cell(name: localized("Processor"), symbol: "cpu", value: share.map { $0.formatted(.percent.precision(.fractionLength(0))) }, reading: .share(share ?? 0))
+            return Cell(name: localized("Processor"), symbol: "cpu", value: share.map { $0.formatted(.percent.precision(.fractionLength(0))) }, reading: moving(share))
         case .disk:
             let s = model.space
             return Cell(name: localized("Disk"), symbol: "internaldrive", value: s.map { formatBytes($0.free) }, words: s.map { localized("\(formatBytes($0.free)) free") }, reading: .share(s.map { Double($0.used) / Double(max($0.total, 1)) } ?? 0))

@@ -96,6 +96,9 @@ struct ShareBar: View {
     var room: String?
     var height: CGFloat = 14
 
+    /// What nobody can see shouldn't move: each frame of it is work.
+    private var steps: [Int] { parts.map { Int(($0.value / max(total, 0.001) * 200).rounded()) } }
+
     var body: some View {
         GeometryReader { g in
             let shown = parts.filter { $0.value / max(total, 0.001) > 0.012 }
@@ -113,7 +116,7 @@ struct ShareBar: View {
         }
         .frame(height: height)
         .clipShape(.rect(cornerRadius: 5, style: .continuous))
-        .animation(.smooth(duration: 0.6), value: parts)
+        .animation(.smooth(duration: 0.35), value: steps)
         .animation(.smooth(duration: 0.7), value: isLive)
         .animation(.easeOut(duration: 0.15), value: lit)
         .accessibilityHidden(true)
