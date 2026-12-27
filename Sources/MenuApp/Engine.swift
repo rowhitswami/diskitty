@@ -23,6 +23,8 @@ actor Engine {
     /// Measuring a copy means reading every file in it, so a size is kept until the copy changes.
     private var sizes: [String: Int64] = [:]
     private var inspected: [WorkCopy] = []
+    /// The latest look at the projects, whether it has ended or not.
+    private(set) var looking: Task<ProjectList, Never>?
     private var timeMachine: (isOn: Bool, asked: TimeInterval)?
 
     /// Set before anything is watched.
@@ -90,6 +92,13 @@ actor Engine {
 
     /// Reads the projects something changed in, or with `fully` all of them. With `watching`, versions of them are kept from now on.
     func projects(fully: Bool = true, watching: Bool = true) async -> ProjectList {
+        // One after the other. What changed is only said once, so of two at the same time, one would miss it.
+        let before = looking, look = Task { _ = await before?.value; return await look(fully: fully, watching: watching) }
+        looking = look
+        return await look.value
+    }
+
+    private func look(fully: Bool, watching: Bool) async -> ProjectList {
         guard let reader else { return ProjectList() }
         // Projects can be anywhere. Where an agent works, or has worked before, is a good place to look.
         let hints = (scan?.sessions.map(\.folder) ?? []) + ((try? versions?.folders()) ?? [])

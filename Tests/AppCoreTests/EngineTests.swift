@@ -46,6 +46,21 @@ import Testing
         await engine.stop()
     }
 
+    /// The panel opens while the regular look is still going on.
+    @Test func aLookWaitsForTheOneBefore() async throws {
+        try await home.project("Documents/blog")
+        #expect(await engine.projects().projects.first?.changedFiles == 0)
+        for n in 1...3 {
+            try home.file("Documents/blog/\(n).md", text: "new")
+            let before = await engine.looking, first = Task { await engine.projects() }
+            try await eventually { await engine.looking != before }
+            // macOS hasn't said anything about the file yet. The first look is what finds it.
+            #expect(await engine.projects(fully: false).projects.first?.changedFiles == n)
+            #expect(await first.value.projects.first?.changedFiles == n)
+        }
+        await engine.stop()
+    }
+
     @Test func aBackupOpensHereAndElsewhere() async throws {
         try await home.project("Documents/blog")
         try home.file("Documents/blog/draft.md", text: "first")
