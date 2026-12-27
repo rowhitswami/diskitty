@@ -90,10 +90,13 @@ jobs:
           press "Done"
 
           part "A backup"
-          press "Backup,"; sees "Back up "; press "Back up "; sees "AXButton  Done" 90; photo backed-up
+          # Nobody presses as fast as this does. The project is in the list again a moment after it was put back.
+          press "Backup,"; sees "blog, "; press "Back up "; sees "AXButton  Done" 90; photo backed-up
           press "Done"; sleep 1
           file=$(find ~/Backups -name "blog*.fullpurr" | head -1)
-          check "Nobody can read it" test -s "$file" -a "$(strings "$file" | grep -c "KEY=1")" = 0
+          # Everything from here on needs this file.
+          [ -s "$file" ] || { echo "✘ There's no backup of blog, only:"; words; exit 1; }
+          check "Nobody can read it" test "$(strings "$file" | grep -c "KEY=1")" = 0
           press "Save your recovery code"; sees "Your recovery code"; photo code
           code=$(words | grep -oE "([A-Z0-9]{4}-){6}[A-Z0-9]{4}" | head -1)
           press "saved it"; sleep 1
