@@ -259,6 +259,16 @@ public struct Projects: Sendable {
 
     static let roots = ["Documents", "Developer", "Desktop", "Projects", "projects", "Code", "code", "src", "dev", "repos", "workspace", "work", "git", "GitHub", "Sites"]
 
+    /// The project or the copy of one that a folder belongs to. Only in the home folder: a clone doesn't work on another disk.
+    public static func project(around folder: URL, home: URL) -> URL? {
+        var folder = folder.real
+        while folder.path.hasPrefix(home.path + "/") {
+            if FileManager.default.fileExists(atPath: folder.appending(path: ".git").path) { return folder }
+            folder.deleteLastPathComponent()
+        }
+        return nil
+    }
+
     /// Finds projects in the usual places, plus `hints`: folders agents have worked in. Without `everywhere`, only those.
     public func find(hints: [URL] = [], everywhere: Bool = true, within limit: TimeInterval = 8) -> [URL] {
         let deadline = Uptime.now + limit
@@ -271,13 +281,7 @@ public struct Projects: Sendable {
                 if isRealFolder(next.path) { walk(next, depth: depth - 1) }
             }
         }
-        for hint in hints {
-            var folder = hint.real
-            while folder.path.hasPrefix(home.path + "/") {
-                if FileManager.default.fileExists(atPath: folder.appending(path: ".git").path) { found[folder.path] = folder; break }
-                folder.deleteLastPathComponent()
-            }
-        }
+        for folder in hints.compactMap({ Self.project(around: $0, home: home) }) { found[folder.path] = folder }
         // "Projects" and "projects" are the same folder on most Macs.
         if everywhere { for root in Set(Self.roots.map { home.appending(path: $0) }.filter { isRealFolder($0.path) }.map(\.real)).sorted(by: { $0.path < $1.path }) { walk(root, depth: 4) } }
         return found.values.sorted { $0.path < $1.path }

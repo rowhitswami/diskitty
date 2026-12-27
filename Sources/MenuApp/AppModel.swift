@@ -93,6 +93,8 @@ final class AppModel {
     @ObservationIgnored private let store: UserDefaults
     /// Called after a clean-up, so growth is measured from the new level.
     @ObservationIgnored var onCleaned: (DiskSpace) -> Void = { _ in }
+    /// Where agents work, but no project was found the last time.
+    @ObservationIgnored private var lookedFor: Set<String> = []
 
     // What's on screen
     var isOpen = false
@@ -211,7 +213,24 @@ final class AppModel {
         guard preferences.hasStarted else { return }
         let found = await services.projects(fully)
         if found != list { list = found }
-        if let project, let fresh = found.projects.first(where: { $0.id == project.id }) { self.project = fresh }
+        guard let project else { return }
+        if let fresh = found.projects.first(where: { $0.id == project.id }) {
+            self.project = fresh
+        } else if page == .project, !FileManager.default.fileExists(atPath: project.folder.path) {
+            // Deleted while somebody was looking at it. The page before says so, and puts it back.
+            go(.backup)
+        }
+    }
+
+    /// Looks around at once when an agent works in a project that isn't on the list yet. Without this, the first minutes of a new project would have no versions.
+    func findNewProjects(home: URL) async {
+        guard let list else { return }
+        let known = Set(list.projects.flatMap(\.copies).map(\.folder.path) + list.unread.map(\.path))
+        let new = Set((agents ?? []).compactMap { Projects.project(around: $0.folder, home: home)?.path }).subtracting(known)
+        // Some never get on the list. They're only looked for once, for as long as the agent is there.
+        let isWorthIt = !new.isSubset(of: lookedFor)
+        lookedFor = new
+        if isWorthIt { await refreshProjects() }
     }
 
     /// The first page comes first. On a new Mac, only opening a backup can come before it.

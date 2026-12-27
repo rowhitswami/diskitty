@@ -14,6 +14,8 @@ import Testing
         var agents: [AgentSession] = []
         var leftovers: [Program] = []
         var list = ProjectList()
+        /// How often the projects were looked at.
+        var looks = 0
     }
 
     /// With a whole path as its name, macOS keeps the settings there and not in the Preferences folder of whoever runs the tests.
@@ -32,7 +34,7 @@ import Testing
         return AppModel(preferences: Preferences(store: store), services: Services(
             space: { DiskSpace(total: 494_000_000_000, free: mac.free) }, memory: { mac.memory }, processor: { mac.processor }, load: { 1 },
             apps: { [] }, quit: { _ in true }, agents: { AgentScan(sessions: mac.agents, leftovers: mac.leftovers, foldersInUse: []) }, show: { _ in },
-            projects: { _ in mac.list }, detail: { _ in ProjectDetail() }, dismiss: { _ in }, code: { nil }, opens: { _ in true },
+            projects: { _ in mac.looks += 1; return mac.list }, detail: { _ in ProjectDetail() }, dismiss: { _ in }, code: { nil }, opens: { _ in true },
             scan: { _, _ in [] }, upkeep: { _ in }, versionSize: { 0 }, deleteVersions: {}, perform: { _, _, _, _ in [] }), store: store)
     }
 
@@ -108,6 +110,56 @@ import Testing
         await be(.working, 90)
         await be(.idle, 1)
         #expect(log.sent.count == 2)
+    }
+
+    /// A new project has no other copy yet. Its first minutes can't wait for the next regular look.
+    @Test func looksAtOnceWhereAnAgentIsNew() async throws {
+        let model = model(), watcher = Watcher(model: model, store: store) { _ in }
+        watcher.home = home.url.real
+        await model.refreshProjects()
+        func work(in path: String) async {
+            mac.agents = [AgentSession(id: "1", agent: "Codex", folder: home.url.appending(path: path), name: "x", state: .working, since: .now, pid: 1)]
+            await watcher.checkAgents()
+        }
+        // Not a project, so there's nothing to find.
+        try home.file("Documents/notes/a.md")
+        await work(in: "Documents/notes")
+        #expect(mac.looks == 1)
+
+        try await home.project("Documents/blog")
+        await work(in: "Documents/blog/src")
+        #expect(mac.looks == 2)
+        // It couldn't be read. Asking again and again wouldn't change that.
+        await work(in: "Documents/blog/src")
+        #expect(mac.looks == 2)
+
+        let blog = home.url.appending(path: "Documents/blog").real
+        mac.list = ProjectList(unread: [blog])
+        await model.refreshProjects()
+        await work(in: "Documents/blog")
+        #expect(mac.looks == 3)
+        // Deleted, forgotten and made again.
+        mac.list = ProjectList()
+        await model.refreshProjects()
+        await work(in: "Documents/blog")
+        #expect(mac.looks == 5)
+    }
+
+    @Test func leavesThePageOfADeletedProject() async throws {
+        try home.file("Documents/blog/a.md")
+        let model = model(), project = ProjectState(folder: home.url.appending(path: "Documents/blog"), name: "blog", copies: [], commitsOnlyHere: 1)
+        mac.list = ProjectList(projects: [project])
+        await model.refreshProjects()
+        await model.open(project)
+        await model.refreshProjects()
+        #expect(model.page == .project)
+        // Git may not have answered for once. The folder is there.
+        mac.list = ProjectList()
+        await model.refreshProjects()
+        #expect(model.page == .project)
+        home.delete("Documents/blog")
+        await model.refreshProjects()
+        #expect(model.page == .backup)
     }
 
     @Test func somethingToClickAlwaysStays() {

@@ -18,6 +18,7 @@ final class Watcher {
     private var lastHeat: Date?
     /// What the user is looking at.
     var appInFront: () -> String? = { NSWorkspace.shared.frontmostApplication?.bundleURL?.path }
+    var home = FileManager.default.homeDirectoryForCurrentUser.real
     /// The last try to back a project up, how often it failed in a row, and how much it wrote.
     private var tries: [String: (date: Date, failures: Int, bytes: Int64)] = [:]
     private var timers: [Timer] = []
@@ -136,6 +137,7 @@ final class Watcher {
     func checkAgents() async {
         guard model.preferences.hasStarted else { return }
         await model.refreshAgents()
+        await model.findNewProjects(home: home)
         for event in agentWatch.check(model.agents ?? []) {
             switch event {
             case .asks(let agent):
