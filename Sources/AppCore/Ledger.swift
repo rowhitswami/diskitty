@@ -61,7 +61,7 @@ public struct Ledger: Codable, Equatable, Sendable {
         let ids = Set(removed.map(\.id))
         // Copied files share space, so sizes can add up to more than was freed. Share it out in proportion.
         let parts = categories.compactMap { c -> Part? in
-            let bytes = c.items.filter { ids.contains($0.id) }.reduce(0) { $0 + $1.bytes }
+            let bytes: Int64 = c.items.filter { ids.contains($0.id) }.reduce(0) { $0 + $1.bytes }
             return bytes == 0 ? nil : Part(category: c.id, name: c.name, bytes: Int64(Double(bytes) / Double(max(size, 1)) * Double(freed)))
         }
         cleanUps.append(CleanUp(date: now, freed: freed, parts: parts))

@@ -29,7 +29,7 @@ import Testing
         var broken: [Data] = [Data(), whole.prefix(20), whole.prefix(head), whole.dropLast(), whole.prefix(head + block), whole.prefix(head + 2 * block), whole + [0]]
         // Two blocks swapped, and one repeated
         let first = whole[head..<head + block], second = whole[(head + block)..<(head + 2 * block)], rest = whole[(head + 2 * block)...]
-        broken += [whole.prefix(head) + second + first + rest, whole.prefix(head) + first + first + rest]
+        for blocks in [[second, first], [first, first]] { broken.append(whole.prefix(head) + Data(blocks.joined()) + rest) }
         // Any single changed bit
         for place in [0, 15, 16, 47, 48, head + block - 1, head + block + 5, whole.count - 1] {
             var copy = whole

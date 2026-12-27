@@ -171,7 +171,9 @@ import Testing
         let model = model(), target = NSObject()
         let menu = MenuBar.menu(model, target: target, #selector(NSObject.isEqual(_:)), #selector(NSObject.isEqual(_:)), #selector(NSObject.isEqual(_:)))
         #expect(menu.items.filter { $0.state == .on }.map(\.title) == ["Memory", "Memory"])
-        #expect(menu.items.map(\.title) == ["Icon"] + MenuBarLook.Icon.allCases.map(\.name) + ["Numbers"] + MenuBarLook.Number.allCases.map(\.name) + ["In Two Lines"])
+        let icons = MenuBarLook.Icon.allCases.map(\.name), numbers = MenuBarLook.Number.allCases.map(\.name)
+        let titles: [[String]] = [["Icon"], icons, ["Numbers"], numbers, ["In Two Lines"]]
+        #expect(menu.items.map(\.title) == titles.flatMap { $0 })
         // With one number there's nothing to put in two lines.
         #expect(menu.items.last?.action == nil)
     }

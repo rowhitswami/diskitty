@@ -143,7 +143,8 @@ private func memory(swap: Double = 0, _ pressure: Pressure = .normal) -> MemoryS
         #expect(pulse.levels(at: s + 3 * Pulse.step).suffix(5) == [0, 3, 3, 1, 1])
         // What's older than the window is dropped with the next reading.
         pulse.add(5, at: s + last + 3 * Pulse.step)
-        #expect(pulse.levels(at: s + last + 3 * Pulse.step) == Array(repeating: 0, count: Pulse.count - 1) + [5])
+        let after = pulse.levels(at: s + last + 3 * Pulse.step)
+        #expect(after.last == 5 && after.dropLast().allSatisfy { $0 == 0 } && after.count == Pulse.count)
         // The clock was set back: nothing from the "future" stays.
         pulse.add(7, at: s)
         #expect(pulse.levels(at: s).last == 7 && pulse.levels(at: s + last + 3 * Pulse.step).allSatisfy { $0 == 7 })

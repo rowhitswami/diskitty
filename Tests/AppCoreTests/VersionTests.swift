@@ -237,7 +237,8 @@ import Testing
         let list = try versions.list(app)
         #expect(list.count > 30 && list.count < 140)
         // The oldest may have been taken a little earlier. It's how the project was at that time.
-        #expect(list.dropFirst().allSatisfy { now.timeIntervalSince($0.date) <= 30 * 86400 + 7200 })
+        let oldest = now.addingTimeInterval(-30 * 86400 - 7200)
+        #expect(list.dropFirst().allSatisfy { $0.date >= oldest })
         // The ones that are left are still whole.
         for version in [list[1], list[list.count / 2], list[list.count - 1]] {
             try versions.putBack(app, to: version, now: now)

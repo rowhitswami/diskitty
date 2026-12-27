@@ -72,8 +72,8 @@ final class Watcher {
 
         while model.isScanning { try? await Task.sleep(for: .milliseconds(300)) }
         await model.scan()
-        let clearable = model.categories.map { c in (name: c.name, bytes: c.items.filter { $0.blocked == nil }.reduce(0) { $0 + $1.bytes }) }
-            .filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
+        let all = model.categories.map { c -> (name: String, bytes: Int64) in (c.name, c.items.filter { $0.blocked == nil }.reduce(0) { $0 + $1.bytes }) }
+        let clearable = all.filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
         let total = clearable.reduce(0) { $0 + $1.bytes }
 
         let title: String

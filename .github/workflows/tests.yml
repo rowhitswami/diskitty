@@ -11,26 +11,26 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
-    name: ${{ matrix.chip }}
+    name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { chip: Apple silicon, mac: macos-26 }
-          - { chip: Intel, mac: macos-26-intel }
+          # Nothing but the command line tools, like most people who build it.
+          - { name: 'Apple silicon, macOS 26', mac: macos-26, tools: /Library/Developer/CommandLineTools }
+          # The oldest tools the README promises. Their compiler gives up on lines that newer ones understand.
+          - { name: 'Intel, macOS 15, oldest tools', mac: macos-15-intel, tools: /Applications/Xcode_26*.app }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+      - name: Choose Apple's tools
+        run: echo "DEVELOPER_DIR=$(ls -d ${{ matrix.tools }} | sort -V | head -1)" | tee -a "$GITHUB_ENV"
       - run: scripts/test.sh
-      # The same three lines people use to get the app, with nothing but the command line tools.
-      - name: Build the app without Xcode
-        run: scripts/build.sh
-        env:
-          DEVELOPER_DIR: /Library/Developer/CommandLineTools
-      - name: Look at what was built
+      # This is how people get the app, so it also has to start and stay small.
+      - run: scripts/build.sh --install
+      - name: See that it runs and stays small
         run: |
-          app=dist/Fullpurr.app
-          lipo -archs "$app/Contents/MacOS/Fullpurr"
-          ls "$app/Contents/Resources"
-          codesign --verify --strict --verbose=2 "$app"
+          codesign --verify --strict --verbose=2 ~/Applications/Fullpurr.app
+          sleep 15
+          scripts/measure.sh 30 || scripts/measure.sh 60
