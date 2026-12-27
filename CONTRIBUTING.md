@@ -64,6 +64,7 @@ It runs all day on Macs that are busy already. `scripts/measure.sh` fails if the
 - What can't have changed isn't read again.
 - Git is only asked about projects in which something changed, and never the same thing twice in one look. macOS tells the app which projects those are.
 - A build changes thousands of folders that don't matter, and macOS reports each. Finding that out has to cost next to nothing.
+- An installation changes so many files at once that macOS loses track of everything the same stream is about. So each project has a stream of its own, and only that one is looked through again.
 - Nothing is drawn while the panel is closed, except the menu bar when its number changes.
 
 ## Licence

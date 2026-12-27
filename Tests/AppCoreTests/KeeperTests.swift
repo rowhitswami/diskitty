@@ -116,6 +116,36 @@ import Testing
         }
     }
 
+    /// Where an installation changes thousands of files at once, macOS loses track of everything the same stream is about.
+    @Test func listensToEachProjectByItself() async throws {
+        func target(_ name: String) throws -> VersionKeeper.Target {
+            try home.file(name + "/a.txt", text: "1")
+            return .init(folder: home.url.appending(path: name), project: home.url.appending(path: name))
+        }
+        let blog = try target("Documents/blog"), site = try target("Documents/site"), copy = try target("Documents/blog/copies/one"), own = VersionKeeper.Target(folder: app, project: app)
+        func alone(_ targets: VersionKeeper.Target...) -> Set<Set<String>> { Set(targets.map { [$0.folder.path] }) }
+        keeper.watch([own, blog, site, copy])
+        #expect(keeper.listening == alone(own, blog, site))
+        // A copy is heard through its project, and by itself once the project isn't on the list any more.
+        keeper.watch([own, copy])
+        #expect(keeper.listening == alone(own, copy))
+        try await settle()
+        try home.file("Documents/blog/copies/one/a.txt", text: "2")
+        try await eventually { await keeper.changes() == [copy.folder.path] }
+        keeper.watch([own])
+        #expect(keeper.listening == alone(own))
+
+        // There can't be any number of streams, so with very many projects some share one.
+        let other = VersionKeeper(versions, quiet: 0.2, latest: 1, rest: 0, mostStreams: 4) { _ in }, many = try (0..<10).map { try target("many/p\($0)") }
+        other.watch(many)
+        #expect(other.listening.map(\.count).sorted() == [1, 3, 3, 3])
+        try await eventually { try versions.list(many[9].folder).count == 1 }
+        try home.file("many/p9/a.txt", text: "2")
+        try await eventually { try versions.list(many[9].folder).count == 2 }
+        other.stop()
+        #expect(other.listening.isEmpty)
+    }
+
     /// Nobody would say so again if a large file rests right after it was left out.
     @Test func looksAgainAtALargeFileThatRests() async throws {
         func write(_ text: String) throws { try home.file("Documents/app/data.sqlite", text: String(repeating: text, count: 100_000)) }

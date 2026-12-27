@@ -46,9 +46,11 @@ public final class VersionKeeper: @unchecked Sendable {
     /// Folders something was reported from that doesn't matter, as macOS writes them.
     private var dull: [[CChar]] = []
     private var watched: Set<String> = []
-    private var stream: FSEventStreamRef?
-    /// The last thing macOS reported, so nothing is missed while the stream is opened again.
-    private var last = FSEventStreamEventId(kFSEventStreamEventIdSinceNow)
+    /// Each folder has a stream of its own. When an installation changes thousands of files at once, macOS loses track of everything the same stream is about, and all of that has to be looked through.
+    private var streams: [Set<String>: FSEventStreamRef] = [:]
+    private let mostStreams: Int
+    /// Whatever macOS reported after this may not have been heard, because a stream was closed.
+    private var last: FSEventStreamEventId?
     private var problems: [String: String] = [:]
     /// Folders something happened in since somebody last asked.
     private var touched: Set<String> = []
@@ -59,23 +61,28 @@ public final class VersionKeeper: @unchecked Sendable {
 
     /// `rest` is how many times longer than the last version took it waits before the next, so it never uses more than a twentieth of the time.
     /// After `turn`, a folder is looked at even though nothing was reported.
-    public init(_ versions: Versions, quiet: TimeInterval = 4, latest: TimeInterval = 30, rest: Double = 20, turn: TimeInterval = 900, tidy: @escaping @Sendable (Versions) -> Void = { _ in }, onLoss: @escaping @Sendable (Rescue) -> Void) {
+    /// macOS lets an app have about 500 streams. With more folders than `mostStreams`, some share one.
+    public init(_ versions: Versions, quiet: TimeInterval = 4, latest: TimeInterval = 30, rest: Double = 20, turn: TimeInterval = 900, mostStreams: Int = 200, tidy: @escaping @Sendable (Versions) -> Void = { _ in }, onLoss: @escaping @Sendable (Rescue) -> Void) {
         self.versions = versions
         self.quiet = quiet
         self.latest = latest
         self.rest = rest
         self.turn = turn
+        self.mostStreams = mostStreams
         self.tidy = tidy
         self.onLoss = onLoss
     }
 
-    deinit { closeStream() }
+    deinit { streams.keys.forEach(closeStream) }
+
+    /// The folders that are listened to, each with those it shares a stream with.
+    var listening: Set<Set<String>> { queue.sync { Set(streams.keys) } }
 
     /// Folders that no version could be taken of, and why.
     public func uncovered() async -> [String: String] {
         await withCheckedContinuation { c in
             queue.async { [self] in
-                let isBlind = stream == nil && !states.isEmpty
+                let isBlind = watched.isEmpty && !states.isEmpty
                 c.resume(returning: isBlind ? states.mapValues { _ in localized("macOS doesn’t say when something changes") } : problems)
             }
         }
@@ -108,16 +115,16 @@ public final class VersionKeeper: @unchecked Sendable {
                     change(path, after: quiet)
                 }
             }
-            if watched != Set(states.keys) { openStream() }
+            if watched != Set(states.keys) { openStreams() }
             // macOS says when it has skipped a change. In case it ever forgets to, or can't say anything, the folder that was looked at longest ago gets its turn, and only that one.
             let idle = states.filter { $0.value.next == nil }.min { $0.value.taken ?? .infinity < $1.value.taken ?? .infinity }
-            if let idle, let taken = idle.value.taken, stream == nil || Uptime.now - taken > turn { change(idle.key, after: quiet) }
+            if let idle, let taken = idle.value.taken, watched.isEmpty || Uptime.now - taken > turn { change(idle.key, after: quiet) }
         }
     }
 
     public func stop() {
         queue.sync {
-            closeStream()
+            streams.keys.forEach(closeStream)
             states.values.forEach { $0.next?.cancel() }
             states = [:]
             watched = []
@@ -194,13 +201,11 @@ public final class VersionKeeper: @unchecked Sendable {
 
     // MARK: Watching
 
-    private func closeStream() {
-        guard let stream else { return }
-        last = FSEventStreamGetLatestEventId(stream)
+    private func closeStream(_ folders: Set<String>) {
+        guard let stream = streams.removeValue(forKey: folders) else { return }
         FSEventStreamStop(stream)
         FSEventStreamInvalidate(stream)
         FSEventStreamRelease(stream)
-        self.stream = nil
     }
 
     private final class Link {
@@ -208,12 +213,30 @@ public final class VersionKeeper: @unchecked Sendable {
         init(_ keeper: VersionKeeper) { self.keeper = keeper }
     }
 
-    private func openStream() {
-        closeStream()
+    /// Opens the streams that are missing, and closes those nobody needs any more.
+    private func openStreams() {
         watched = Set(states.keys)
-        guard !watched.isEmpty else { return }
         // Whatever is inside another one is watched along with it. Each folder costs an open file for every step of its path.
-        let outer = watched.filter { path in !watched.contains { path.hasPrefix($0 + "/") } }
+        let outer = watched.filter { path in !watched.contains { path.hasPrefix($0 + "/") } }.sorted()
+        let size = max(1, (outer.count + mostStreams - 1) / mostStreams)
+        let wanted = Set(stride(from: 0, to: outer.count, by: size).map { Set(outer[$0..<min($0 + size, outer.count)]) })
+        for (folders, stream) in streams where !wanted.contains(folders) {
+            if !folders.isDisjoint(with: watched) { last = min(last ?? .max, FSEventStreamGetLatestEventId(stream)) }
+            closeStream(folders)
+        }
+        let start = last ?? FSEventsGetCurrentEventId()
+        for folders in wanted where streams[folders] == nil {
+            guard let stream = openStream(folders, since: start) else {
+                // The next list of projects is the next try.
+                (last, watched) = (start, [])
+                return
+            }
+            streams[folders] = stream
+        }
+        last = nil
+    }
+
+    private func openStream(_ folders: Set<String>, since start: FSEventStreamEventId) -> FSEventStreamRef? {
         // The stream keeps the link, not the keeper, so a late message after the end reaches nobody instead of freed memory.
         let link = Link(self)
         defer { withExtendedLifetime(link) {} }
@@ -221,20 +244,17 @@ public final class VersionKeeper: @unchecked Sendable {
                                            retain: { UnsafeRawPointer(Unmanaged<Link>.fromOpaque($0!).retain().toOpaque()) },
                                            release: { Unmanaged<Link>.fromOpaque($0!).release() }, copyDescription: nil)
         let flags = FSEventStreamCreateFlags(kFSEventStreamCreateFlagWatchRoot)
-        if last == FSEventStreamEventId(kFSEventStreamEventIdSinceNow) { last = FSEventsGetCurrentEventId() }
-        stream = FSEventStreamCreate(nil, { _, info, count, paths, flags, _ in
+        let stream = FSEventStreamCreate(nil, { _, info, count, paths, flags, _ in
             guard let info, let keeper = Unmanaged<Link>.fromOpaque(info).takeUnretainedValue().keeper else { return }
             let paths = paths.assumingMemoryBound(to: UnsafePointer<CChar>.self)
             keeper.changed((0..<count).lazy.map { (paths[$0], Int(flags[$0])) })
-        }, &context, Array(outer) as CFArray, last, 1, flags)
-        guard let stream else { watched = []; return }
+        }, &context, Array(folders) as CFArray, start, 1, flags)
+        guard let stream else { return nil }
         FSEventStreamSetDispatchQueue(stream, queue)
-        if FSEventStreamStart(stream) { return }
-        // The next list of projects is the next try.
+        if FSEventStreamStart(stream) { return stream }
         FSEventStreamInvalidate(stream)
         FSEventStreamRelease(stream)
-        self.stream = nil
-        watched = []
+        return nil
     }
 
     /// The deepest watched folder that holds this one, written the same way: copies can be inside their project.
