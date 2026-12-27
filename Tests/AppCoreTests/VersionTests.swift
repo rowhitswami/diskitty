@@ -24,7 +24,7 @@ import Testing
         return found
     }
 
-    func rm(_ path: String) { let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/rm"); p.arguments = ["-rf", path]; try? p.run(); p.waitUntilExit() }
+    func rm(_ path: String) { let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/rm"); p.arguments = ["-rf", path]; _ = try? p.run(within: 60, reading: []) }
 
     @Test func goesBackAndForth() throws {
         let one = try #require(try versions.take(app))

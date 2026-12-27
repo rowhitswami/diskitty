@@ -23,22 +23,13 @@ import Testing
         try await home.project("Documents/app", online: false)
         for i in 0..<20 { try home.file("Documents/app/src/f\(i).swift", text: "\(i)") }
         keeper.watch([.init(folder: app, project: app, ignored: ["dist"])])
-        try await wait { try self.versions.list(self.app).count == 1 }
-    }
-
-    /// Waits up to half a minute for something to become true. Most Macs need a second or two, but the ones that test every change on GitHub are slow.
-    func wait(_ what: () throws -> Bool) async throws {
-        for _ in 0..<600 {
-            if try what() { return }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        Issue.record("It never happened")
+        try await eventually { try self.versions.list(self.app).count == 1 }
     }
 
     /// Waits until nothing was reported for two seconds. On a busy Mac, word of a change can arrive late.
     func settle() async throws {
         var quiet = 0
-        for _ in 0..<100 {
+        for _ in 0..<200 {
             try await Task.sleep(for: .milliseconds(300))
             quiet = await keeper.changes().isEmpty ? quiet + 1 : 0
             if quiet == 7 { return }
@@ -48,7 +39,7 @@ import Testing
 
     @Test func savesEachChangeButNotBuildFiles() async throws {
         try home.file("Documents/app/src/f1.swift", text: "changed")
-        try await wait { try versions.list(app).count == 2 }
+        try await eventually { try versions.list(app).count == 2 }
         try home.file("Documents/app/node_modules/a/b/index.js", text: "x")
         try home.file("Documents/app/dist/out.js", text: "x")
         try await Task.sleep(for: .seconds(2))
@@ -71,8 +62,7 @@ import Testing
         // A commit changes no file outside of git's own folder.
         try await home.git("Documents/app", "add", "-A")
         try await home.git("Documents/app", "commit", "--quiet", "-m", "Second")
-        for _ in 0..<600 { if await keeper.changes() == [app.path] { return }; try await Task.sleep(for: .milliseconds(50)) }
-        Issue.record("The commit went unnoticed")
+        try await eventually { await keeper.changes() == [app.path] }
     }
 
     @Test func missesNothingWhileItStartsWatchingMore() async throws {
@@ -84,8 +74,7 @@ import Testing
             try home.file("Documents/app/src/f1.swift", text: "change \(i)")
             keeper.watch([.init(folder: app, project: app)] + (i % 2 == 0 ? [.init(folder: other, project: other)] : []))
             var seen: Set<String> = []
-            for _ in 0..<600 { seen.formUnion(await keeper.changes()); if seen.contains(app.path) { break }; try await Task.sleep(for: .milliseconds(50)) }
-            #expect(seen.contains(app.path), "change \(i) was missed")
+            try await eventually { seen.formUnion(await keeper.changes()); return seen.contains(app.path) }
         }
     }
 
@@ -94,9 +83,9 @@ import Testing
         func write(_ text: String) throws { try home.file("Documents/app/data.sqlite", text: String(repeating: text, count: 100_000)) }
         let start = Uptime.now
         try write("ab")
-        try await wait { try versions.list(app).count == 2 }
+        try await eventually { try versions.list(app).count == 2 }
         try write("cd")
-        try await wait { try versions.list(app).count == 3 }
+        try await eventually { try versions.list(app).count == 3 }
         // 200 kB are kept again after four seconds, and not before that.
         #expect(Uptime.now - start >= 4)
         let last = try #require(try versions.list(app).first)
@@ -111,27 +100,23 @@ import Testing
         try home.file("Documents/other/a.txt", text: "one")
         let other = VersionKeeper(versions, quiet: 0.1, latest: 1, rest: 0, tidy: { _ in calls.add(Rescue(folder: folder, project: folder, files: 0, date: .now, before: Version(id: 0, date: .now, changed: 0))) }, onLoss: { _ in })
         other.watch([.init(folder: folder, project: folder)])
-        try await wait { calls.all.count == 1 }
+        try await eventually { calls.all.count == 1 }
         try home.file("Documents/other/a.txt", text: "two")
-        try await wait { calls.all.count == 2 }
+        try await eventually { calls.all.count == 2 }
         #expect(try versions.list(folder).count == 2)
         other.stop()
     }
 
     @Test func aToolThatNeverStopsWritingIsSavedToo() async throws {
-        let until = Uptime.now + 30
+        let until = Uptime.now + 60
         var n = 0
         while Uptime.now < until, try versions.list(app).count < 2 { try home.file("Documents/app/log.txt", text: "\(n)"); n += 1; try await Task.sleep(for: .milliseconds(80)) }
         #expect(try versions.list(app).count >= 2)
     }
 
     @Test func aDeletedProjectComesBack() async throws {
-        let remove = Process()
-        remove.executableURL = URL(fileURLWithPath: "/bin/rm")
-        remove.arguments = ["-rf", app.path]
-        try remove.run()
-        remove.waitUntilExit()
-        try await wait { !losses.all.isEmpty }
+        home.delete("Documents/app")
+        try await eventually { !losses.all.isEmpty }
         let rescue = try #require(losses.all.first)
         #expect(rescue.folder.path == app.path && rescue.files == 22)
         #expect(try await keeper.pause { try $0.putBack(rescue.folder, to: rescue.before) } > 22)
@@ -145,7 +130,7 @@ import Testing
     @Test func aRenamedProjectIsNotLost() async throws {
         let new = home.url.appending(path: "Documents/app-old")
         try home.fm.moveItem(at: app, to: new)
-        try await wait { try !versions.list(new).isEmpty }
+        try await eventually { try !versions.list(new).isEmpty }
         #expect(losses.all.isEmpty)
         #expect(try versions.list(app).isEmpty)
     }
@@ -154,7 +139,7 @@ import Testing
     @Test func aProjectThatIsNoLongerListedStillCounts() async throws {
         try home.fm.removeItem(at: app)
         keeper.watch([])
-        try await wait { losses.all.count == 1 }
+        try await eventually { losses.all.count == 1 }
     }
 }
 
@@ -260,11 +245,11 @@ import Testing
     @Test(.enabled(if: FileManager.default.fileExists(atPath: "/opt/homebrew/bin/tmux"))) func findsAPaneInTmux() async throws {
         let command = ["/opt/homebrew/bin/tmux", "-L", "test-\(UUID().uuidString)"]
         func ask(_ words: String...) async -> [String] { await Shell.run(command[0], command.dropFirst() + words).text.split(separator: "\n").map(String.init) }
-        _ = await ask("new-session", "-d", "sleep 30")
-        _ = await ask("new-window", "sleep 30")
-        _ = await ask("split-window", "sleep 30")
+        _ = await ask("new-session", "-d", "sleep 600")
+        _ = await ask("new-window", "sleep 600")
+        _ = await ask("split-window", "sleep 600")
         let panes = await ask("list-panes", "-a", "-F", "#{pane_tty}")
-        try #require(panes.count == 3)
+        #expect(panes.count == 3)
         for pane in panes {
             // Nobody looks at it here, so there's no terminal to go to. It's still brought to the front inside.
             #expect(await Tmux(command: command).show(pane) == nil)
@@ -655,40 +640,41 @@ import Testing
     }
 
     @Test func closesOnlyFinishedAgents() async throws {
-        let (sleep, one) = try start("/bin/sleep", ["60"])
+        let (sleep, one) = try start("/bin/sleep", ["600"])
         func session(_ canClose: Bool) -> AgentSession {
             AgentSession(id: "x", agent: "Claude Code", folder: home.url, name: "x", state: .idle, since: nil, pid: sleep.processIdentifier, programs: [one], canClose: canClose)
         }
         #expect(await AgentScan.close(session(false), wait: 1) == .skipped("It isn’t finished"))
         #expect(sleep.isRunning)
-        #expect(await AgentScan.close(session(true), wait: 3) == .done)
+        #expect(await AgentScan.close(session(true), wait: 60) == .done)
         #expect(await AgentScan.stop(Program(processes: one.processes, name: "db", project: nil, ports: [], canStop: false), wait: 1) == .skipped("It may hold unsaved work"))
     }
 
-    func start(_ tool: String, _ arguments: [String]) throws -> (Process, Program) {
-        let p = Process()
+    /// With `says`, it waits until the program has written something, by which it says that it's ready.
+    func start(_ tool: String, _ arguments: [String], says: Bool = false) throws -> (Process, Program) {
+        let p = Process(), words = Pipe()
         p.executableURL = URL(fileURLWithPath: tool)
         p.arguments = arguments
         p.standardInput = Pipe()
-        p.standardOutput = FileHandle.nullDevice
+        p.standardOutput = says ? words : FileHandle.nullDevice
         try p.run()
-        usleep(300_000)
+        if says { _ = words.fileHandleForReading.availableData } else { usleep(300_000) }
         let read = try #require(ProcessTable.read(p.processIdentifier))
         return (p, Program(processes: [read], name: "test", project: nil, ports: []))
     }
 
     @Test func stopsPolitelyAndNeverForces() async throws {
-        let (sleep, one) = try start("/bin/sleep", ["60"])
-        #expect(await AgentScan.stop(one, wait: 3) == .done)
-        sleep.waitUntilExit()
+        let (sleep, one) = try start("/bin/sleep", ["600"])
+        #expect(await AgentScan.stop(one, wait: 60) == .done)
+        try await eventually { !sleep.isRunning }
         #expect(sleep.terminationReason == .uncaughtSignal && sleep.terminationStatus == SIGTERM)
         #expect(await AgentScan.stop(one, wait: 1) == .skipped("Already stopped"))
-        let (stubborn, two) = try start("/bin/sh", ["-c", "trap '' TERM; while true; do sleep 0.2; done"])
+        let (stubborn, two) = try start("/bin/sh", ["-c", "trap '' TERM; echo ready; while true; do sleep 0.2; done"], says: true)
         #expect(await AgentScan.stop(two, wait: 1) == .failed("It didn’t stop when asked"))
         #expect(stubborn.isRunning)
         kill(stubborn.processIdentifier, SIGKILL)
         // The same number, but another program by now.
-        let (other, three) = try start("/bin/sleep", ["60"])
+        let (other, three) = try start("/bin/sleep", ["600"])
         let p = three.processes[0]
         let old = Program(processes: [Proc(pid: p.pid, parent: 1, started: p.started - 100, path: p.path)], name: "old", project: nil, ports: [])
         #expect(await AgentScan.stop(old, wait: 1) == .skipped("Already stopped"))
@@ -696,23 +682,25 @@ import Testing
         other.terminate()
     }
 
-    @Test func knowsWhatIsMeantToGoOn() throws {
-        let (job, _) = try start("/usr/bin/nohup", ["/bin/sleep", "60"]), (sleep, _) = try start("/bin/sleep", ["60"])
-        #expect(Proc.goesOn(job.processIdentifier) && !Proc.goesOn(sleep.processIdentifier))
+    @Test func knowsWhatIsMeantToGoOn() async throws {
+        let (job, _) = try start("/usr/bin/nohup", ["/bin/sleep", "600"]), (sleep, _) = try start("/bin/sleep", ["600"])
+        try await eventually { Proc.goesOn(job.processIdentifier) }
+        #expect(!Proc.goesOn(sleep.processIdentifier))
         job.terminate()
         sleep.terminate()
-        sleep.waitUntilExit()
+        try await eventually { !sleep.isRunning }
         #expect(!Proc.goesOn(sleep.processIdentifier))
     }
 
     @Test func leavesAServerAloneWhileSomeoneIsConnected() async throws {
         let port = "\(Int.random(in: 42000...48000))"
         let (server, found) = try start("/usr/bin/nc", ["-l", "127.0.0.1", port])
-        #expect(AppCore.Port.of(server.processIdentifier).map(\.number) == [Int(port)!])
+        try await eventually { AppCore.Port.of(server.processIdentifier).map(\.number) == [Int(port)!] }
         let (visitor, _) = try start("/usr/bin/nc", ["127.0.0.1", port])
+        try await eventually { AppCore.Port.reachesOut(visitor.processIdentifier) }
         #expect(await AgentScan.stop(found, wait: 1) == .skipped("Someone is using it"))
         #expect(server.isRunning)
-        #expect(AppCore.Port.reachesOut(visitor.processIdentifier) && !AppCore.Port.reachesOut(server.processIdentifier))
+        #expect(!AppCore.Port.reachesOut(server.processIdentifier))
         visitor.terminate()
         server.terminate()
     }

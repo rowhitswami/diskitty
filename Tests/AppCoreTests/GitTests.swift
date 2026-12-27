@@ -18,7 +18,7 @@ extension FakeHome {
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = out
         process.standardError = problem
-        let answers = try await withCheckedThrowingContinuation { c in DispatchQueue.global().async { c.resume(with: Result { try process.run(within: 60, reading: [out, problem]).map { String(decoding: $0, as: UTF8.self) } }) } }
+        let answers = try await withCheckedThrowingContinuation { c in DispatchQueue.global().async { c.resume(with: Result { try process.run(within: 300, reading: [out, problem]).map { String(decoding: $0, as: UTF8.self) } }) } }
         if !mayFail { try #require(process.terminationStatus == 0, "git \(arguments.joined(separator: " ")): \(answers[1])") }
         return answers[0].trimmingCharacters(in: .whitespacesAndNewlines)
     }

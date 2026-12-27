@@ -264,8 +264,7 @@ import Testing
         // When the run that made it has ended, nobody has to wait.
         let ended = Process()
         ended.executableURL = URL(fileURLWithPath: "/usr/bin/true")
-        try ended.run()
-        ended.waitUntilExit()
+        _ = try ended.run(within: 60, reading: [])
         try home.file("support/Working/\(ended.processIdentifier) a/pack/.env", text: "KEY=secret")
         try home.file("support/Working/\(getpid()) b/pack/.env", text: "KEY=secret")
         await backups.clearLeftovers()

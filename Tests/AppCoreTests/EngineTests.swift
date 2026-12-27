@@ -23,26 +23,17 @@ import Testing
         await engine.perform([item(action)], JobSettings(backupFolder: place), started: { _ in }, finished: { _ in }).first
     }
 
-    /// Waits until there's a version of a folder.
-    func isSaved(_ folder: URL) async throws {
-        for _ in 0..<600 {
-            if try await engine.versions?.list(folder).isEmpty == false { return }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        Issue.record("No version of \(folder.lastPathComponent) was taken")
-    }
-
     @Test func aDeletedProjectIsNoticedAndComesBack() async throws {
         let blog = home.url.appending(path: "Documents/blog")
         try await home.project("Documents/blog")
         try home.file("Documents/blog/draft.md", text: "not committed")
         try home.file("Documents/blog/.env", text: "KEY=1")
         #expect(await engine.projects().projects.map(\.needsBackup) == [true])
-        try await isSaved(blog)
+        try await eventually { try await engine.versions?.list(blog).isEmpty == false }
 
         home.delete("Documents/blog")
         var rescue: Rescue?
-        for _ in 0..<300 { rescue = await engine.projects().rescues.first; if rescue != nil { break }; try await Task.sleep(for: .milliseconds(100)) }
+        try await eventually { rescue = await engine.projects().rescues.first; return rescue != nil }
         let found = try #require(rescue)
         #expect(found.folder.path == blog.path)
 
@@ -101,7 +92,7 @@ import Testing
         // The next look is the next try.
         home.delete(versions)
         #expect(await engine.projects().uncovered.isEmpty)
-        try await isSaved(home.url.appending(path: "Documents/blog"))
+        try await eventually { try await engine.versions?.list(home.url.appending(path: "Documents/blog")).isEmpty == false }
         await engine.stop()
     }
 

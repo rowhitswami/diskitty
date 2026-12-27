@@ -3,6 +3,16 @@ import Foundation
 import Testing
 @testable import AppCore
 
+/// Waits until something is true, for up to a minute. Most Macs need a second or two, but the ones that test every change on GitHub are slow and busy.
+func eventually(_ what: () async throws -> Bool, at line: SourceLocation = #_sourceLocation) async throws {
+    let end = Uptime.now + 60
+    while Uptime.now < end {
+        if try await what() { return }
+        try await Task.sleep(for: .milliseconds(50))
+    }
+    Issue.record("It never happened", sourceLocation: line)
+}
+
 /// A throwaway home folder. Nothing in these tests can reach the real one.
 final class FakeHome {
     let url: URL
@@ -23,7 +33,7 @@ final class FakeHome {
         try? fm.removeItem(at: url)
     }
 
-    func delete(_ path: String) { let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/rm"); p.arguments = ["-rf", url.appending(path: path).path]; try? p.run(); p.waitUntilExit() }
+    func delete(_ path: String) { let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/rm"); p.arguments = ["-rf", url.appending(path: path).path]; _ = try? p.run(within: 60, reading: []) }
 
     @discardableResult
     func file(_ path: String, daysOld: Double = 0, kb: Int = 64, text: String? = nil) throws -> URL {

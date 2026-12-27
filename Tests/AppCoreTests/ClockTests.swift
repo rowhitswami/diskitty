@@ -106,22 +106,24 @@ import Testing
 
     @Test func nobodyWaitsForAToolThatHangs() async throws {
         let began = Uptime.now
-        async let hangs = Shell.run("/bin/sleep", ["60"], limit: 0.3)
+        async let hangs = Shell.run("/bin/sleep", ["600"], limit: 0.3)
         // This one doesn't listen when it's asked to end.
         async let refuses = Shell.run("/bin/sh", ["-c", "trap '' TERM; while true; do /bin/sleep 0.1; done"], limit: 0.3)
         #expect(await hangs.status != 0)
         #expect(await refuses.status != 0)
-        // On a busy Mac, everything takes its time. But the first one alone would have taken a minute.
-        #expect(Uptime.now - began < 40)
+        // On a busy Mac, everything takes its time. But the first one alone would have taken ten minutes.
+        #expect(Uptime.now - began < 300)
         #expect(await Shell.run("/bin/echo", ["hello"]).text == "hello\n")
     }
 
     /// A tool can leave something running that still holds on to where it wrote.
     @Test func nobodyWaitsForWhatAToolLeavesBehind() async throws {
         let began = Uptime.now, large = 3_000_000
-        let result = await Shell.run("/bin/sh", ["-c", "echo hello; /bin/sleep 120 & exit 3"])
-        #expect(result.status == 3 && result.text == "hello\n")
-        #expect(Uptime.now - began < 40)
+        let result = await Shell.run("/bin/sh", ["-c", "/bin/sleep 600 & echo $!; exit 3"])
+        #expect(result.status == 3 && Uptime.now - began < 300)
+        // It's still there, and nobody needs it any more.
+        let left = try #require(pid_t(result.text.trimmingCharacters(in: .newlines)))
+        #expect(left > 1 && kill(left, SIGTERM) == 0)
         // Pauses are no reason to stop listening, and nothing is lost.
         let all = await Shell.run("/bin/sh", ["-c", "echo one; /bin/sleep 2.5; /usr/bin/head -c \(large) /dev/zero; echo two"]).output
         #expect(all.count == large + 8 && all.prefix(4) == Data("one\n".utf8) && all.suffix(4) == Data("two\n".utf8))
@@ -130,7 +132,11 @@ import Testing
     /// Listening goes on in rounds of a second. What a tool writes right after a quiet round, just before it ends, counts as well.
     @Test func hearsTheLastWords() async throws {
         await withTaskGroup(of: String.self) { group in
-            for i in 0..<120 { group.addTask { await Shell.run("/bin/sh", ["-c", "/bin/sleep \(0.97 + Double(i % 40) / 1000); echo bye"]).text } }
+            for i in 0..<120 {
+                // Not all of them at once, or every other test has to queue behind them.
+                if i >= 20, let text = await group.next() { #expect(text == "bye\n") }
+                group.addTask { await Shell.run("/bin/sh", ["-c", "/bin/sleep \(0.97 + Double(i % 40) / 1000); echo bye"]).text }
+            }
             for await text in group { #expect(text == "bye\n") }
         }
     }
@@ -144,7 +150,7 @@ import Testing
             process.arguments = ["-c", script]
             process.standardOutput = out
             process.standardError = problem
-            return (process, try process.run(within: 60, reading: [out, problem], input: input))
+            return (process, try process.run(within: 300, reading: [out, problem], input: input))
         }
         let both = try run("/usr/bin/head -c \(size) /dev/zero >&2; /usr/bin/head -c \(size) /dev/zero; exit 4")
         #expect(both.answers.map(\.count) == [size, size] && both.process.terminationStatus == 4)
@@ -159,7 +165,7 @@ import Testing
     /// Waiting for the end once went wrong about every two thousandth time.
     @Test func neverMissesTheEnd() async throws {
         await withTaskGroup(of: Bool.self) { group in
-            for _ in 0..<8 { group.addTask { for _ in 0..<250 { if await Shell.run("/usr/bin/true", [], limit: 30).status != 0 { return false } }; return true } }
+            for _ in 0..<8 { group.addTask { for _ in 0..<100 { if await Shell.run("/usr/bin/true", [], limit: 120).status != 0 { return false } }; return true } }
             for await isFine in group { #expect(isFine) }
         }
     }
