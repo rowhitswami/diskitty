@@ -93,9 +93,10 @@ actor Engine {
     /// Reads the projects something changed in, or with `fully` all of them. With `watching`, versions of them are kept from now on.
     func projects(fully: Bool = true, watching: Bool = true) async -> ProjectList {
         // One after the other. What changed is only said once, so of two at the same time, one would miss it.
-        let before = looking, look = Task { _ = await before?.value; return await look(fully: fully, watching: watching) }
-        looking = look
-        return await look.value
+        let before = looking
+        let next = Task { _ = await before?.value; return await look(fully: fully, watching: watching) }
+        looking = next
+        return await next.value
     }
 
     private func look(fully: Bool, watching: Bool) async -> ProjectList {
