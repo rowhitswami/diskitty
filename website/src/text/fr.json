@@ -70,7 +70,7 @@
   "get_title": "Gratuit et open source",
   "get_text": "Pas de prix, pas de compte, pas de publicité. Tout le monde peut lire le code, le modifier et le partager, sous licence GPL-3.0.",
   "get_how": "Collez ceci dans le Terminal. L’app est construite sur votre Mac, puis s’ouvre.",
-  "get_need": "Cela prend environ une minute et demande les outils de ligne de commande gratuits d’Apple, version 26 ou ultérieure. S’ils manquent, macOS propose de les installer.",
+  "get_need": "Cela prend quelques minutes et demande les outils de ligne de commande gratuits d’Apple, version 26 ou ultérieure. S’ils manquent, macOS propose de les installer.",
   "stays_title": "Tout reste sur votre Mac",
   "stays_text": "Pas de compte, pas de suivi, et aucun serveur n’entend parler de votre travail. {{name}} lit ce que les agents notent sur votre Mac, et tout y reste. Les sauvegardes sont verrouillées avant de quitter le Mac, avec une clé que personne d’autre n’a.",
   "stays_link": "Lire la politique de confidentialité",

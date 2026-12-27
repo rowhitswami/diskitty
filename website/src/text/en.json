@@ -70,7 +70,7 @@
   "get_title": "Free and open source",
   "get_text": "No price, no account, no ads. Everyone may read the code, change it and pass it on, under the GPL-3.0 licence.",
   "get_how": "Paste this into Terminal. It builds the app on your Mac and opens it.",
-  "get_need": "It takes about a minute and needs Apple’s free command line tools, version 26 or later. If you don’t have them, macOS offers to install them.",
+  "get_need": "It takes a few minutes and needs Apple’s free command line tools, version 26 or later. If you don’t have them, macOS offers to install them.",
   "stays_title": "It stays on your Mac",
   "stays_text": "There is no account, no tracking and no server that hears about your work. {{name}} reads what agents write down on your Mac, and keeps it there. Backups are locked before they leave the Mac, with a key only you have.",
   "stays_link": "Read the privacy policy",

@@ -70,7 +70,7 @@
   "get_title": "Gratuito e de código aberto",
   "get_text": "Sem preço, sem conta e sem anúncios. Qualquer pessoa pode ler o código, mudar e compartilhar, sob a licença GPL-3.0.",
   "get_how": "Cole isto no Terminal. O app é montado no seu Mac e abre em seguida.",
-  "get_need": "Leva cerca de um minuto e precisa das ferramentas de linha de comando da Apple, versão 26 ou posterior. Elas são gratuitas e, se faltarem, o macOS oferece a instalação.",
+  "get_need": "Leva alguns minutos e precisa das ferramentas de linha de comando da Apple, versão 26 ou posterior. Elas são gratuitas e, se faltarem, o macOS oferece a instalação.",
   "stays_title": "Tudo fica no seu Mac",
   "stays_text": "Não existe conta, rastreamento nem servidor que fique sabendo do seu trabalho. O {{name}} lê o que os agentes registram no seu Mac, e tudo continua ali. Os backups são trancados antes de sair do Mac, com uma chave que só você tem.",
   "stays_link": "Ler a política de privacidade",

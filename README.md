@@ -27,7 +27,7 @@ cd fullpurr
 scripts/build.sh --install
 ```
 
-It takes about a minute. You need macOS 15.6 or later, and Apple’s free command line tools, version 26 or later. If you don’t have them, macOS offers to install them at the first line. The app goes into the Applications folder of your home folder.
+It takes a few minutes. You need macOS 15.6 or later, and Apple’s free command line tools, version 26 or later. If you don’t have them, macOS offers to install them at the first line. The app goes into the Applications folder of your home folder.
 
 There is no ready-made download yet: macOS blocks downloaded apps that Apple hasn’t checked, and this one doesn’t have that check.
 

@@ -70,7 +70,7 @@
   "get_title": "Kostenlos und quelloffen",
   "get_text": "Kein Preis, kein Konto, keine Werbung. Alle dürfen den Code lesen, ändern und weitergeben, unter der Lizenz GPL-3.0.",
   "get_how": "Füg das ins Terminal ein. Es baut die App auf deinem Mac und öffnet sie.",
-  "get_need": "Das dauert etwa eine Minute und braucht Apples kostenlose Befehlszeilen-Tools ab Version 26. Fehlen sie, bietet macOS an, sie zu installieren.",
+  "get_need": "Das dauert ein paar Minuten und braucht Apples kostenlose Befehlszeilen-Tools ab Version 26. Fehlen sie, bietet macOS an, sie zu installieren.",
   "stays_title": "Alles bleibt auf deinem Mac",
   "stays_text": "Es gibt kein Konto, kein Tracking und keinen Server, der von deiner Arbeit erfährt. {{name}} liest, was Agenten auf deinem Mac aufschreiben, und lässt es dort. Backups werden verschlüsselt, bevor sie den Mac verlassen, mit einem Schlüssel, den nur du hast.",
   "stays_link": "Datenschutzerklärung lesen",
