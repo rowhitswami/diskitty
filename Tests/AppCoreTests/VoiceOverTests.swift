@@ -19,8 +19,8 @@ import Testing
     }
 
     let home: FakeHome
-    /// Beside the screen, so nobody sees it.
-    let window = NSWindow(contentRect: NSRect(x: -6000, y: 100, width: 420, height: 480), styleMask: .borderless, backing: .buffered, defer: false)
+    /// Never shown. SwiftUI describes a page without drawing it, and not every virtual Mac can draw all of it.
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 480), styleMask: .borderless, backing: .buffered, defer: true)
 
     init() throws {
         home = try FakeHome()
@@ -31,7 +31,6 @@ import Testing
 
     func show(_ panel: AppModel) async throws {
         window.contentView = NSHostingView(rootView: PanelView(model: panel).environment(\.showsEveryButton, true))
-        window.orderFrontRegardless()
         // SwiftUI only describes itself once somebody asks from outside.
         let pid = getpid()
         _ = await Task.detached { var answer: CFTypeRef?; return AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXWindowsAttribute as CFString, &answer) }.value
@@ -75,7 +74,6 @@ import Testing
                 }
             } catch { Issue.record("\(page): \(error)") }
         }
-        window.orderOut(nil)
         #expect(pages > 20)
     }
 
@@ -86,7 +84,6 @@ import Testing
             try await press(name)
             #expect(panel.page == page)
         }
-        window.orderOut(nil)
     }
 
     /// Everything that's about to happen can be looked at first, one by one.
@@ -97,7 +94,6 @@ import Testing
         #expect(!parts().contains { $0.value.contains("Photo sorter") })
         try await press("Back up 4 projects")
         try await eventually { parts().contains { $0.value.contains("Photo sorter") } }
-        window.orderOut(nil)
     }
 
     @Test func theRecoveryCodeCanBeHeard() async throws {
@@ -105,6 +101,5 @@ import Testing
         panel.go(.code)
         try await show(panel)
         try await eventually { parts().contains { $0.value == Samples.code } }
-        window.orderOut(nil)
     }
 }
