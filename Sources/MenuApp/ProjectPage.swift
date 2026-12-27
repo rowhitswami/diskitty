@@ -43,8 +43,7 @@ struct ProjectPage: View {
         }
         .padding(.horizontal, Theme.reach)
         .help(hint)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(listed([title, hint]))
+        .spoken(listed([title, hint]))
     }
 
     @ViewBuilder
@@ -147,9 +146,7 @@ struct CodePage: View {
                 .frame(maxWidth: .infinity)
                 .background(Color.ink.opacity(0.06), in: .rect(cornerRadius: 12, style: .continuous))
                 .padding(.horizontal, Theme.reach)
-                .accessibilityElement()
-                .accessibilityLabel("Your recovery code")
-                .accessibilityValue(code)
+                .spoken(localized("Your recovery code"), value: code)
             } else if isLooking {
                 Placeholder(symbol: nil, title: localized("Asking the Keychain…"))
             } else {

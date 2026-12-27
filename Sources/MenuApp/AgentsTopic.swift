@@ -58,8 +58,7 @@ struct AgentsTopic: View {
             Text(value).font(.bodyStrong).monospacedDigit().contentTransition(.numericText()).frame(minWidth: 46, alignment: .trailing)
         }
         .help(listed([name, model.room?.limit == limit ? reason : nil]) + "\n" + localized("Dark is what agents use, light is everything else, and the rest is free."))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(listed([name, model.room?.limit == limit ? reason : nil]))
+        .spoken(listed([name, model.room?.limit == limit ? reason : nil]))
     }
 
     /// "+2" in the free part of what runs out first.
@@ -109,8 +108,8 @@ private struct AgentRow: View {
                     }
                     .allowsHitTesting(false).accessibilityHidden(true)
                     HStack(spacing: 0) {
-                        if session.app != nil, session.state != .asking { RowButton(symbol: "macwindow", label: localized("Open window"), isQuiet: true) { Task { await model.show(session) } } }
-                        if session.canClose { RowButton(symbol: "xmark", label: localized("Close agent…"), isQuiet: true) { model.reviewClose([session]) } }
+                        if session.app != nil, session.state != .asking { RowButton(symbol: "macwindow", label: localized("Open window"), line: session.name, isQuiet: true) { Task { await model.show(session) } } }
+                        if session.canClose { RowButton(symbol: "xmark", label: localized("Close agent…"), line: session.name, isQuiet: true) { model.reviewClose([session]) } }
                     }
                     if session.state == .asking, session.app != nil {
                         Button("Answer") { Task { await model.show(session) } }.buttonStyle(PillStyle(tint: Level.watch.color)).accessibilityLabel("Answer \(session.name)")
@@ -144,7 +143,7 @@ private struct AgentRow: View {
             HStack(spacing: 0) {
                 Text(listed([session.task, state])).font(.small).lineLimit(1)
                 Spacer(minLength: 4)
-                RowButton(symbol: "folder", label: localized("Show folder")) { NSWorkspace.shared.activateFileViewerSelecting([session.folder]) }
+                RowButton(symbol: "folder", label: localized("Show folder"), line: session.name) { NSWorkspace.shared.activateFileViewerSelecting([session.folder]) }
             }
             .frame(height: 24)
             ForEach(main) { program in

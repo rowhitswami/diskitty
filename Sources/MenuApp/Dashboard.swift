@@ -96,9 +96,8 @@ private struct Strip: View {
                 }
                 .buttonStyle(.plain)
                 .help(listed([cell.name, cell.words ?? cell.value ?? localized("checking")]))
-                .accessibilityElement(children: .ignore)
-                .accessibilityAddTraits(page == topic ? [.isButton, .isSelected] : .isButton)
                 .accessibilityLabel(listed([cell.name, cell.words ?? cell.value ?? localized("checking")]))
+                .accessibilityAddTraits(page == topic ? .isSelected : [])
             }
         }
         .padding(8)
@@ -129,7 +128,7 @@ private struct Strip: View {
             return Cell(name: localized("Disk"), symbol: "internaldrive", value: s.map { formatBytes($0.free) }, words: s.map { localized("\(formatBytes($0.free)) free") }, reading: .share(s.map { Double($0.used) / Double(max($0.total, 1)) } ?? 0))
         case .backup:
             let all = model.projects ?? [], safe = all.count - model.unprotected.count
-            return Cell(name: localized("Backup"), symbol: "checkmark.shield", value: model.projects.map { "\($0.count - model.unprotected.count)/\($0.count)" }, words: model.projects == nil ? nil : localized("\(safe) of \(all.count) projects safe"),
+            return Cell(name: localized("Backup"), symbol: "checkmark.shield", value: model.projects.map { "\($0.count - model.unprotected.count)/\($0.count)" }, words: model.projects == nil ? nil : localized("\(safe) of \(all.count)") + " " + (all.count == 1 ? localized("project safe") : localized("projects safe")),
                         reading: .share(all.isEmpty ? 0 : Double(safe) / Double(all.count)))
         default:
             let all = model.agents ?? []

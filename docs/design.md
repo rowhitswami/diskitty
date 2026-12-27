@@ -16,7 +16,7 @@ A small instrument anyone can read in five seconds. It looks like part of macOS,
 - Text is 11, 12, 13, 15 or 20 points in the system's font. Distances are 4, 8, 12, 16 and 20. Numbers have digits of equal width, so nothing jumps.
 - Motion shows a change and nothing else, 0.3 seconds at most. With Reduce Motion there is none.
 - All text has a contrast of at least 4.5 to 1 over white, black, coloured and busy wallpapers. This is measured on pictures of the real panel, not assumed.
-- With Reduce Transparency the glass turns solid. Every button has a name for VoiceOver.
+- With Reduce Transparency the glass turns solid. Every button has a name for VoiceOver and can be pressed with it.
 
 ## Icons
 - They are the system's own (SF Symbols), in one weight. An icon only stands without a word where macOS uses it the same way, such as a lock or a cloud, or where the word is right beside it on the page.

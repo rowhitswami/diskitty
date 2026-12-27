@@ -136,8 +136,7 @@ private struct MenuBarChoices: View {
         .padding(.horizontal, 12)
         .frame(height: 30)
         .background(Color.ink.opacity(0.06), in: .rect(cornerRadius: 10, style: .continuous))
-        .accessibilityElement()
-        .accessibilityLabel("Preview: \(look.words)")
+        .spoken(localized("Preview: \(look.words)"))
     }
 
     private func tile(_ icon: MenuBarLook.Icon) -> some View {

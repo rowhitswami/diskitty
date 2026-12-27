@@ -56,6 +56,7 @@ struct HistoryView: View {
                 BarMark(x: .value(localized("Week of"), formatDay(week.start)), y: .value(localized("GB cleared"), max(Double(week.bytes) / 1_000_000_000, 0.02 * Double(most ?? 0) / 1_000_000_000)), width: .ratio(0.7))
                     .foregroundStyle(Color.ink.opacity(week.bytes == most ? 1 : week.bytes > 0 ? 0.45 : 0.15))
                     .cornerRadius(4)
+                    .accessibilityLabel(listed([formatDay(week.start), formatBytes(week.bytes)]))
                     // One number is enough to read the others by.
                     .annotation(position: .top, spacing: 3) { if week.bytes > 0, week.bytes == most { Text(formatBytes(week.bytes)).font(.small).monospacedDigit().foregroundStyle(Color.muted).fixedSize() } }
             }

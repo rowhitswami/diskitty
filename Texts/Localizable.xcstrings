@@ -3441,52 +3441,6 @@
         }
       }
     },
-    "%lld of %lld projects safe": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld von %lld Projekten sicher"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld de %lld proyectos a salvo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld projets sur %lld à l’abri"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld de %lld projetos a salvo"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%2$lld個中%1$lld個のプロジェクトを保護"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "프로젝트 %2$lld개 중 %1$lld개 안전"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%2$lld 个项目中有 %1$lld 个安全"
-          }
-        }
-      }
-    },
     "%lld of %lld working": {
       "localizations": {
         "de": {

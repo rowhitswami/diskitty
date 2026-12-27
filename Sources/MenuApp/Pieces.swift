@@ -143,12 +143,14 @@ struct SwitchStyle: ToggleStyle {
 struct RowButton: View {
     let symbol: String
     let label: String
+    /// Whose line it is, if the label doesn't say it. People who listen don't see it.
+    var line: String?
     var isQuiet = false
     let action: () -> Void
     @Environment(\.isPointed) private var isPointed
 
     var body: some View {
-        if !isQuiet || isPointed { Button(action: action) { Image(systemName: symbol) }.buttonStyle(IconStyle(size: 22)).help(label).accessibilityLabel(label) }
+        if !isQuiet || isPointed { Button(action: action) { Image(systemName: symbol) }.buttonStyle(IconStyle(size: 22)).help(label).accessibilityLabel(listed([label, line])) }
     }
 }
 
@@ -233,8 +235,7 @@ struct Row<Picture: View, Trailing: View>: View {
                     Spacer(minLength: 0)
                 }
                 .allowsHitTesting(action == nil)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(listed([title, value, hint]))
+                .spoken(listed([title, value, hint]))
                 .accessibilityHidden(action != nil)
                 trailing
                 if let value { Amount(value).allowsHitTesting(action == nil).accessibilityHidden(true) }
@@ -245,6 +246,13 @@ struct Row<Picture: View, Trailing: View>: View {
         .frame(height: Theme.row)
         .modifier(Backdrop(share: share, leads: action != nil))
         .help(hint.map { "\(title)\n\($0)" } ?? title)
+    }
+}
+
+extension View {
+    /// Said as one thing, for people who listen. Never on a button: it would lose what it does.
+    func spoken(_ words: String, value: String = "") -> some View {
+        accessibilityElement(children: .ignore).accessibilityLabel(words).accessibilityValue(value).accessibilityAddTraits(.isStaticText)
     }
 }
 
@@ -378,8 +386,7 @@ struct Fact: View {
         }
         .foregroundStyle(level.textColor)
         .help(name)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(listed([name, value]))
+        .spoken(listed([name, value]))
     }
 }
 

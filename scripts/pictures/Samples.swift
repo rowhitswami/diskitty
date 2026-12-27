@@ -1,7 +1,10 @@
 import Foundation
 import AppCore
+#if canImport(MenuApp)
+@testable import MenuApp
+#endif
 
-// A made-up Mac: five agents, seven projects, and a few things to clear. The pictures on the website are taken of it.
+// A made-up Mac: five agents, seven projects, and a few things to clear. The pictures on the website are taken of it, and the tests go through every page of it.
 
 /// The sample names in the language of the picture. What isn't there stays in English.
 nonisolated(unsafe) var sampleNames: [String: String] = [:]

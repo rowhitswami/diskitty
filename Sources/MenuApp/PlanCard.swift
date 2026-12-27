@@ -132,9 +132,7 @@ private struct Progress: View {
             .frame(height: 6)
         }
         .frame(height: 28)
-        .accessibilityElement()
-        .accessibilityLabel(text)
-        .accessibilityValue(share.formatted(.percent.precision(.fractionLength(0))))
+        .accessibilityRepresentation { ProgressView(value: min(max(share, 0), 1)) { Text(text) } }
     }
 }
 
@@ -152,25 +150,26 @@ private struct PlanRow: View {
         // Everything that's about to happen can be looked at first, one by one.
         let canOpen = model.stage == .asking && part.items.count > 1
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                CategoryPicture(id: part.id)
-                Text(part.name).layoutPriority(1)
-                if part.items.count == 1, part.measure == .none { Text(part.items[0].detail ?? part.note).font(.small).foregroundStyle(Color.muted) }
-                Spacer(minLength: 0)
-                switch part.measure {
-                case .disk: Amount(formatBytes(part.bytes))
-                case .memory: Amount(formatMemory(part.bytes))
-                case .none: EmptyView()
+            ZStack {
+                if canOpen {
+                    Button { withAnimation(.smooth(duration: 0.25)) { isOpen.toggle() } } label: { Color.clear.contentShape(.rect) }.buttonStyle(.plain)
+                        .accessibilityLabel(listed([part.name, amount]))
+                        .accessibilityHint(isOpen ? localized("Hides what’s inside") : localized("Shows what’s inside"))
                 }
-                if !states.isEmpty { status(states).frame(width: 18) } else if canOpen { Arrow(isOpen: isOpen) }
+                HStack(spacing: 8) {
+                    CategoryPicture(id: part.id)
+                    Text(part.name).layoutPriority(1)
+                    if part.items.count == 1, part.measure == .none { Text(part.items[0].detail ?? part.note).font(.small).foregroundStyle(Color.muted) }
+                    Spacer(minLength: 0)
+                    if let amount { Amount(amount) }
+                    if !states.isEmpty { status(states).frame(width: 18) } else if canOpen { Arrow(isOpen: isOpen) }
+                }
+                .allowsHitTesting(!canOpen)
+                .accessibilityElement(children: .combine)
+                .accessibilityHidden(canOpen)
             }
             .lineLimit(1)
             .frame(height: Theme.row)
-            .contentShape(.rect)
-            .onTapGesture { if canOpen { withAnimation(.smooth(duration: 0.25)) { isOpen.toggle() } } }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(canOpen ? .isButton : [])
-            .accessibilityHint(canOpen ? isOpen ? localized("Hides what’s inside") : localized("Shows what’s inside") : "")
             if canOpen, isOpen {
                 ForEach(part.items) { item in
                     HStack(spacing: 8) {
@@ -188,6 +187,14 @@ private struct PlanRow: View {
         .padding(.horizontal, Theme.reach)
         .modifier(Backdrop(leads: canOpen))
         .help(listed([part.name, part.items.count == 1 ? part.items[0].detail ?? part.note : part.note]))
+    }
+
+    private var amount: String? {
+        switch part.measure {
+        case .disk: formatBytes(part.bytes)
+        case .memory: formatMemory(part.bytes)
+        case .none: nil
+        }
     }
 
     @ViewBuilder
