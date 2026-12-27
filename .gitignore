@@ -1,0 +1,5 @@
+.build/
+dist/
+website/dist/
+notes/
+.DS_Store

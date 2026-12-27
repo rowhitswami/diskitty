@@ -1,0 +1,18 @@
+{
+  "name": "Fullpurr",
+  "siteUrl": "https://fullpurr.rohitswami.com",
+  "source": "https://github.com/rowhitswami/fullpurr",
+  "effectiveDate": "2026-12-27",
+  "languages": [
+    "en",
+    "de",
+    "es",
+    "fr",
+    "pt-BR",
+    "ja",
+    "ko",
+    "zh-Hans"
+  ],
+  "system": "macOS 15.6 or later",
+  "indexKey": "282c87c70c1ecb3383ac3204df61e066"
+}

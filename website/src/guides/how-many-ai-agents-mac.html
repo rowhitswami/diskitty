@@ -1,0 +1,50 @@
+---
+order: 4
+date: 2026-12-27
+title: How many AI agents can a Mac run at once?
+heading: How many AI coding agents can a Mac run at once?
+teaser: On a Mac with 16 GB: about four light ones, or two that build apps or drive browsers.
+description: How many Claude Code or Codex agents fit on a Mac with 8, 16, 24, 32 or 48 GB of memory, how to work it out for yours, and how to make room for one more.
+promo: The answer for your Mac, right now
+promotext: {{name}} measures what your agents really take and tells you how many more fit at this moment, and whether memory or the processor is the limit.
+---
+<div class="answer"><p><strong>The short answer:</strong> take the memory that is free with your usual apps open, and divide it by what one agent takes while it works. That’s about 1.5 GB for an agent with a dev server, and 3 GB or more if it builds iPhone apps or drives a browser.</p></div>
+
+<h2>What one agent takes</h2>
+<p>The agent itself is small. On our MacBook Air, a Claude Code session that waits took between 110 and 220 MB, and one at work in a terminal about 280 MB. What it runs is not small: with a dev server, a test runner, a browser and language helpers, one session came to 3.2 GB.</p>
+
+<h2>How many fit</h2>
+<p>This counts on macOS, a browser and an editor being open, and leaves 5% of the memory free.</p>
+<div class="scroll"><table>
+<thead><tr><th>Memory of the Mac</th><th class="n">Used by your apps</th><th class="n">Agents at 1.5 GB</th><th class="n">Agents at 3 GB</th></tr></thead>
+<tbody>
+<tr><td>8 GB</td><td class="n">5.5 GB</td><td class="n">1</td><td class="n">0</td></tr>
+<tr><td>16 GB</td><td class="n">8 GB</td><td class="n">4</td><td class="n">2</td></tr>
+<tr><td>24 GB</td><td class="n">9 GB</td><td class="n">9</td><td class="n">4</td></tr>
+<tr><td>32 GB</td><td class="n">10 GB</td><td class="n">13</td><td class="n">6</td></tr>
+<tr><td>48 GB</td><td class="n">12 GB</td><td class="n">22</td><td class="n">11</td></tr>
+</tbody></table></div>
+<p>With light agents, the processor is the limit from 24 GB on. An agent that builds or tests keeps one and a half cores busy on average, so 10 cores are enough for 6 at the same time. More than that still works, only slower.</p>
+
+<h2>Work it out for your Mac</h2>
+<ol>
+<li>Open the apps you always have open, and no agents.</li>
+<li>In Activity Monitor, under Memory, read “Memory Used”.</li>
+<li>Take that from 95% of your memory, and divide the rest by 1.5 or by 3.</li>
+</ol>
+<p>For 16 GB with 8 GB in use: 15.2 minus 8 is 7.2, and 7.2 divided by 1.5 is 4.8. So four.</p>
+
+<h2>Signs that it’s too many</h2>
+<ul>
+<li>Memory pressure in Activity Monitor is yellow or red.</li>
+<li>Swap grows by gigabytes within the hour.</li>
+<li>Typing lags, or the Mac gets hot and the agents take longer than usual.</li>
+</ul>
+
+<h2>Make room for one more</h2>
+<ul>
+<li><strong>Close finished agents.</strong> They keep their memory, and <code>claude --resume</code> brings the chat back whenever you need it.</li>
+<li><strong>Limit the test runners.</strong> Vitest and Jest use most of your cores by default. <code>--maxWorkers=2</code> is enough for an agent.</li>
+<li><strong>Stop what was left behind.</strong> Servers of closed sessions go on taking memory. <a href="/guides/port-already-in-use-mac/">Find them by their ports.</a></li>
+<li><strong>Quit Docker when nothing needs it.</strong> Its virtual machine can hold several gigabytes, even with no container running.</li>
+</ul>

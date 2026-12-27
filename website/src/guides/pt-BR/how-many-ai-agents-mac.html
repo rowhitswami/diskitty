@@ -1,0 +1,50 @@
+---
+order: 4
+date: 2026-12-27
+title: Quantos agentes de IA um Mac aguenta ao mesmo tempo?
+heading: Quantos agentes de IA para programar rodam em um Mac?
+teaser: Em um Mac com 16 GB: uns quatro leves, ou dois que fazem builds de apps ou controlam navegadores.
+description: Quantos agentes do Claude Code ou do Codex cabem em um Mac com 8, 16, 24, 32 ou 48 GB de memória, como fazer a conta para o seu e abrir espaço para mais um.
+promo: A resposta para o seu Mac, agora mesmo
+promotext: O {{name}} mede quanto seus agentes usam de verdade e diz quantos ainda cabem neste momento, e se o limite é a memória ou o processador.
+---
+<div class="answer"><p><strong>Resposta rápida:</strong> pegue a memória que sobra com seus apps de sempre abertos e divida pelo que um agente usa enquanto trabalha. São uns 1,5 GB para um agente com um servidor de desenvolvimento, e 3 GB ou mais se ele faz builds de apps para iPhone ou controla um navegador.</p></div>
+
+<h2>Quanto um agente usa</h2>
+<p>O agente em si é pequeno. No nosso MacBook Air, uma sessão do Claude Code à espera usou entre 110 e 220 MB, e uma trabalhando em um terminal, cerca de 280 MB. O que ele roda não é pequeno: com um servidor de desenvolvimento, testes, um navegador e auxiliares de linguagem, uma sessão chegou a 3,2 GB.</p>
+
+<h2>Quantos cabem</h2>
+<p>A conta considera que o macOS, um navegador e um editor estão abertos, e deixa 5% da memória livre.</p>
+<div class="scroll"><table>
+<thead><tr><th>Memória do Mac</th><th class="n">Em uso pelos seus apps</th><th class="n">Agentes de 1,5 GB</th><th class="n">Agentes de 3 GB</th></tr></thead>
+<tbody>
+<tr><td>8 GB</td><td class="n">5,5 GB</td><td class="n">1</td><td class="n">0</td></tr>
+<tr><td>16 GB</td><td class="n">8 GB</td><td class="n">4</td><td class="n">2</td></tr>
+<tr><td>24 GB</td><td class="n">9 GB</td><td class="n">9</td><td class="n">4</td></tr>
+<tr><td>32 GB</td><td class="n">10 GB</td><td class="n">13</td><td class="n">6</td></tr>
+<tr><td>48 GB</td><td class="n">12 GB</td><td class="n">22</td><td class="n">11</td></tr>
+</tbody></table></div>
+<p>Com agentes leves, o limite passa a ser o processador a partir de 24 GB. Um agente que faz builds ou testes ocupa em média um núcleo e meio, então 10 núcleos bastam para 6 ao mesmo tempo. Mais do que isso ainda funciona, só que mais devagar.</p>
+
+<h2>Faça a conta para o seu Mac</h2>
+<ol>
+<li>Abra os apps que você sempre deixa abertos, e nenhum agente.</li>
+<li>No Monitor de Atividade, em Memória, veja o valor de “Memória Usada”.</li>
+<li>Calcule 95% da memória do seu Mac, subtraia a memória usada e divida o resto por 1,5 ou por 3.</li>
+</ol>
+<p>Para 16 GB com 8 GB em uso: 15,2 menos 8 dá 7,2, e 7,2 dividido por 1,5 dá 4,8. Ou seja, quatro.</p>
+
+<h2>Sinais de que são agentes demais</h2>
+<ul>
+<li>A pressão da memória no Monitor de Atividade está amarela ou vermelha.</li>
+<li>A troca (swap) cresce vários gigabytes em uma hora.</li>
+<li>O que você digita demora a aparecer, ou o Mac esquenta e os agentes levam mais tempo do que o normal.</li>
+</ul>
+
+<h2>Abra espaço para mais um</h2>
+<ul>
+<li><strong>Feche os agentes que terminaram.</strong> Eles continuam ocupando memória, e <code>claude --resume</code> traz o chat de volta quando você precisar.</li>
+<li><strong>Limite os testes.</strong> Por padrão, o Vitest e o Jest usam quase todos os núcleos. <code>--maxWorkers=2</code> basta para um agente.</li>
+<li><strong>Pare o que ficou esquecido.</strong> Servidores de sessões fechadas continuam ocupando memória. <a href="/guides/port-already-in-use-mac/">Ache esses servidores pelas portas.</a></li>
+<li><strong>Encerre o Docker quando nada precisar dele.</strong> A máquina virtual dele pode ocupar vários gigabytes, mesmo sem nenhum contêiner rodando.</li>
+</ul>

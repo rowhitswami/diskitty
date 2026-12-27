@@ -1,0 +1,62 @@
+---
+order: 3
+date: 2026-12-27
+title: Um agente de IA apagou meus arquivos. Como recuperar?
+heading: Agente de IA apagou seus arquivos? Veja como recuperar
+teaser: Seis lugares para procurar, na ordem que salva mais trabalho.
+description: O Claude Code, o Codex ou outro agente apagou ou sobrescreveu arquivos no seu Mac? Recupere com /rewind, git, o editor, o Time Machine ou o próprio chat.
+promo: Da próxima vez, volte com um clique
+promotext: O {{name}} guarda uma versão de cada projeto depois de cada mudança, também dos arquivos que o git não conhece. Quando um projeto perde arquivos, ele avisa na hora e pode recuperá-los.
+---
+<div class="answer"><p><strong>Primeiro, pare o agente.</strong> Pressione Esc ou Control-C e não deixe que ele conserte nada por enquanto. Também não rode <code>git clean</code>, <code>git gc</code> nem <code>git checkout .</code>. Eles removem justamente o que você vai procurar.</p></div>
+
+<h2>1. Volte a sessão no tempo</h2>
+<p>No Claude Code, digite <code>/rewind</code> e escolha a mensagem de antes do acidente. Ele pode restaurar o código, a conversa ou os dois. Ele conhece as mudanças feitas com as próprias ferramentas de edição. Arquivos que só foram mudados por um comando, como <code>rm</code> ou <code>mv</code>, não são acompanhados. Para esses, siga para o próximo passo.</p>
+
+<h2>2. Pergunte ao git</h2>
+<p>Se o arquivo já estava em um commit, este comando traz de volta a versão do último commit. Neste exemplo, o arquivo é src/main.ts:</p>
+<pre><code>git restore --source=HEAD --staged --worktree src/main.ts</code></pre>
+<p>Se os commits sumiram, por exemplo depois de um hard reset, o git ainda lembra onde você estava:</p>
+<pre><code>git reflog</code></pre>
+<p>Ache a linha de antes do acidente e dê um nome a esse estado. Se for a segunda linha, ele é <code>HEAD@{1}</code>:</p>
+<pre><code>git branch rescue HEAD@{1}</code></pre>
+<p>Por padrão, o git mantém essa lista por 90 dias, ou por 30 dias para commits que não estão em nenhum branch.</p>
+<p>Se você adicionou o arquivo com <code>git add</code>, mas nunca fez o commit, o conteúdo ainda está lá, só que sem nome:</p>
+<pre><code>git fsck --lost-found
+ls -lt .git/lost-found/other</code></pre>
+<p>Para um stash descartado, o próprio manual do git traz este comando. Ele lista os stashes que ficaram soltos, sem nada que leve até eles:</p>
+<pre><code>git fsck --unreachable | grep commit | cut -d' ' -f3 | xargs git log --merges --no-walk --grep=WIP --oneline</code></pre>
+<p>Cada linha começa com um código curto. Se o certo for <code>4399600</code>, estes comandos colocam o stash de volta na lista e aplicam as mudanças:</p>
+<pre><code>git stash store 4399600
+git stash pop</code></pre>
+
+<h2>3. Pergunte ao editor</h2>
+<p>O VS Code e os editores baseados nele guardam um histórico dos arquivos que você salvou neles. Abra a Command Palette e escolha “Local History: Find Entry to Restore”. Ali aparecem também arquivos que não existem mais.</p>
+
+<h2>4. Procure no chat</h2>
+<p>O Claude Code lê um arquivo antes de mudar, e o que ele leu fica no chat. Os chats ficam guardados no seu Mac. Este comando acha todos os chats que têm esse nome de arquivo:</p>
+<pre><code>grep -l "main.ts" ~/.claude/projects/*/*.jsonl</code></pre>
+<p>Depois, abra uma sessão nova e peça que ele procure no chat o último conteúdo completo desse arquivo. Os chats ficam guardados por 30 dias, a menos que você mude isso.</p>
+
+<h2>5. Time Machine</h2>
+<p>Abra a pasta no Finder e depois o Time Machine. Além do disco de backup, ele mantém capturas (snapshots) no próprio Mac: cerca de uma por hora, cada uma por 24 horas. Por isso ele pode ajudar mesmo se o disco não estiver com você.</p>
+<pre><code>tmutil listlocalsnapshots /</code></pre>
+<p>Se nada aparecer, não há capturas.</p>
+
+<h2>6. O Lixo, mas só às vezes</h2>
+<p>Arquivos apagados com <code>rm</code> nunca vão para o Lixo. Mas uma olhada rápida não custa nada: algumas ferramentas movem arquivos para lá.</p>
+
+<h2>Para não acontecer de novo</h2>
+<ul>
+<li>Faça um commit antes de deixar um agente começar algo grande.</li>
+<li>Faça push com frequência. Um commit que só existe no seu Mac some junto com ele.</li>
+<li>Dê a cada agente sua própria cópia do projeto: <code>claude --worktree</code> faz isso.</li>
+<li>Lembre-se do que o git não salva: arquivos <code>.env</code>, bancos de dados locais, tudo o que está no <code>.gitignore</code>.</li>
+</ul>
+
+<h2>Fontes</h2>
+<ul>
+<li><a href="https://code.claude.com/docs/en/checkpointing">Claude Code: checkpoints</a> e <a href="https://code.claude.com/docs/en/sessions">sessões</a> (em inglês)</li>
+<li><a href="https://git-scm.com/docs/git-reflog">Git: reflog</a>, <a href="https://git-scm.com/docs/git-fsck">fsck</a> e <a href="https://git-scm.com/docs/git-stash">stash</a> (em inglês)</li>
+<li><a href="https://support.apple.com/en-us/102154">Apple: sobre as capturas locais do Time Machine (em inglês)</a></li>
+</ul>

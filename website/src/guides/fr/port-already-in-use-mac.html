@@ -1,0 +1,37 @@
+---
+order: 2
+date: 2026-12-27
+title: Le port 3000 est déjà utilisé : comment le libérer sur Mac ?
+heading: Port déjà utilisé sur Mac : trouver le programme et l’arrêter
+teaser: Deux commandes : l’une montre le programme qui occupe le port, l’autre l’arrête.
+description: Trouvez quel programme utilise le port 3000, 5173 ou 8080 sur votre Mac, à quel projet il appartient, et arrêtez-le. Et pourquoi le port 5000 est toujours pris.
+promo: Chaque port, avec son projet
+promotext: {{name}} montre les ports de chaque serveur de développement à côté de l’agent ou du projet auquel il appartient. Cliquez sur un port pour l’ouvrir dans le navigateur, ou arrêtez le serveur.
+---
+<div class="answer"><p><strong>En bref :</strong> cette commande montre qui utilise le port 3000.</p>
+<pre><code>lsof -nP -iTCP:3000 -sTCP:LISTEN</code></pre>
+<p>Et celle-ci arrête ce programme.</p>
+<pre><code>kill $(lsof -tiTCP:3000 -sTCP:LISTEN)</code></pre></div>
+
+<h2>1. Trouvez de quel programme il s’agit</h2>
+<p>La première commande affiche une ligne avec le nom du programme et, sous PID, son numéro. Souvent, ce n’est que « node » ou « python3 ». Pour voir la commande entière et depuis combien de temps elle tourne, utilisez le numéro, ici 12345 :</p>
+<pre><code>ps -o etime=,command= -p 12345</code></pre>
+
+<h2>2. Trouvez à quel projet il appartient</h2>
+<p>Cette commande affiche le dossier dans lequel le programme a été lancé :</p>
+<pre><code>lsof -a -p 12345 -d cwd -Fn | tail -1 | cut -c2-</code></pre>
+<p>Le détour en vaut la peine : quand plusieurs agents travaillent, le serveur du port 3000 est peut-être celui qu’un autre agent est en train de tester.</p>
+
+<h2>3. Arrêtez-le</h2>
+<pre><code>kill 12345</code></pre>
+<p>Cette commande demande au programme de s’arrêter. Si le port est encore pris après quelques secondes, forcez l’arrêt avec <code>kill -9 12345</code>. Un serveur de développement n’a rien à y perdre. Une base de données, peut-être : arrêtez-la plutôt comme vous l’avez lancée.</p>
+
+<h2>4. Affichez tous les ports d’un coup</h2>
+<pre><code>lsof -nP -iTCP -sTCP:LISTEN</code></pre>
+
+<h2>Les ports 5000 et 7000 sont toujours pris</h2>
+<p>Si le nom est « ControlCe », abréviation de ControlCenter, c’est macOS lui-même, qui reçoit AirPlay sur ces deux ports. Utilisez un autre port pour votre projet, ou désactivez le récepteur dans Réglages Système, sous Général, AirDrop et Continuité, Récepteur AirPlay. Dans les versions plus anciennes de macOS, cette page s’appelle AirDrop et Handoff.</p>
+
+<h2>Pourquoi cela arrive plus souvent avec des agents IA</h2>
+<p>Les agents lancent des serveurs de développement en arrière-plan pour vérifier leur propre travail. Quand la session se termine, le serveur peut rester en marche et garder son port. L’agent suivant prend alors le 3001, celui d’après le 3002, et au bout d’une semaine vous avez une poignée de serveurs que personne ne regarde, chacun avec quelques centaines de mégaoctets de mémoire.</p>
+<p>Deux habitudes aident : dites à votre agent d’arrêter à la fin les serveurs qu’il a lancés, et regardez de temps en temps la liste ci-dessus.</p>

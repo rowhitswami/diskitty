@@ -1,0 +1,55 @@
+---
+order: 5
+date: 2026-12-27
+title: Mein Entwickler-Mac ist voll. Was kann ich löschen?
+heading: Speicherplatz auf dem Mac freigeben: Tipps für Entwickler
+teaser: Alles, was deine Tools neu anlegen oder neu laden können, jeweils mit dem Befehl dazu, und was du besser behältst.
+description: So schaffst du sicher Platz auf einem Mac zum Programmieren: Xcode-Builds, Simulatoren, npm, pnpm, uv, Homebrew, Docker und Worktrees, und was bleiben muss.
+promo: Die ganze Liste, schon mit Größen
+promotext: {{name}} kennt diese Orte, zeigt, wie viel in jedem liegt, und löscht, was du anhakst. Die App fragt vorher und rührt deine eigenen Dateien nie an.
+---
+<div class="answer"><p><strong>Kurz gesagt:</strong> Fang mit den Builds von Xcode an und nimm dir dann die Caches deiner Paketmanager vor. Beides kommt von selbst wieder, wenn es gebraucht wird. Alte Simulatoren belegen auch viel Platz, aber wenn du sie löschst, sind die Testdaten darin endgültig weg. Dieser Befehl zeigt, was auf deinem Mac groß ist:</p>
+<pre><code>du -hd1 ~/Library/Developer/Xcode ~/Library/Caches ~/.npm ~/.cache ~/.gradle 2>/dev/null | sort -h | tail -15</code></pre></div>
+
+<h2>Xcode</h2>
+<p><strong>Builds.</strong> Xcode legt für jedes Projekt, das du je geöffnet hast, einen Ordner an. Löschst du sie alle, dauert der nächste Build bei jedem Projekt einmal länger.</p>
+<pre><code>rm -rf ~/Library/Developer/Xcode/DerivedData</code></pre>
+<p><strong>Simulatoren.</strong> Der erste Befehl löscht Geräte, deren System nicht mehr installiert ist. Der zweite listet die Systeme auf, jedes davon mehrere Gigabyte groß. Der dritte löscht alle, die für Xcode veraltet sind.</p>
+<pre><code>xcrun simctl delete unavailable
+xcrun simctl runtime list
+xcrun simctl runtime delete --outdated</code></pre>
+<p>Häng an den letzten <code>--dry-run</code> an, wenn du erst sehen willst, was wegkäme.</p>
+<p><strong>Nicht löschen:</strong> <code>~/Library/Developer/Xcode/Archives</code>. Hast du eine App veröffentlicht, werden ihre Absturzberichte erst mit dem Archiv lesbar. Dasselbe Archiv kannst du nicht noch einmal erstellen.</p>
+
+<h2>Paketmanager</h2>
+<div class="scroll"><table>
+<thead><tr><th>Tool</th><th>Befehl</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td>npm</td><td><code>npm cache clean --force</code></td><td>Leert den Cache, der sonst immer nur wächst. Laut Handbuch von npm gibt es dafür nur einen Grund: Platz zu gewinnen.</td></tr>
+<tr><td>pnpm</td><td><code>pnpm store prune</code></td><td>Entfernt Pakete, die kein Projekt mehr nutzt. Laut Handbuch ist das „nicht schädlich“.</td></tr>
+<tr><td>uv</td><td><code>uv cache prune</code></td><td>Entfernt, was veraltet ist. „Kann gefahrlos regelmäßig ausgeführt werden.“</td></tr>
+<tr><td>Homebrew</td><td><code>brew cleanup</code></td><td>Entfernt alte Versionen und veraltete Downloads.</td></tr>
+<tr><td>Gradle</td><td>keiner nötig</td><td>Räumt selbst auf. Was nicht benutzt wurde, verschwindet nach 7 oder 30 Tagen.</td></tr>
+</tbody></table></div>
+
+<h2>Docker</h2>
+<pre><code>docker system df
+docker system prune</code></pre>
+<p>Der erste Befehl zeigt, was Platz belegt. Der zweite löscht gestoppte Container, unbenutzte Netzwerke, übrig gebliebene Images und den Build-Cache. Volumes bleiben, denn darin können Datenbanken liegen. Häng <code>--volumes</code> nur an, wenn du ganz sicher keins davon mehr brauchst.</p>
+
+<h2>Was KI-Agenten zurücklassen</h2>
+<ul>
+<li><strong>Kopien deiner Projekte.</strong> Agenten arbeiten oft in einem Worktree, mit eigenen <code>node_modules</code>. <a href="/guides/clean-up-git-worktrees/">So räumst du sie auf, ohne Arbeit zu verlieren.</a></li>
+<li><strong>Chats.</strong> Claude Code löscht sie nach 30 Tagen. Mit der Einstellung <code>cleanupPeriodDays</code> änderst du das.</li>
+<li><strong>Modelle.</strong> <code>ollama list</code> zeigt, was du geladen hast, und <code>ollama rm</code> mit einem Namen dahinter löscht eins davon.</li>
+</ul>
+
+<h2>Warum der Platz noch nicht frei ist</h2>
+<p>macOS hebt Gelöschtes manchmal noch bis zu 24 Stunden in einem Schnappschuss von Time Machine auf. Apple zählt diesen Platz als verfügbar. Der Finder hat also recht, auch wenn andere Tools weniger anzeigen.</p>
+
+<h2>Quellen</h2>
+<ul>
+<li><a href="https://docs.npmjs.com/cli/v11/commands/npm-cache">npm cache</a>, <a href="https://pnpm.io/cli/store">pnpm store</a>, <a href="https://docs.astral.sh/uv/concepts/cache/">uv cache</a>, <a href="https://docs.brew.sh/Manpage">Homebrew</a>, <a href="https://docs.gradle.org/current/userguide/directory_layout.html">Gradle</a></li>
+<li><a href="https://docs.docker.com/engine/manage-resources/pruning/">Docker: Nicht mehr benutzte Objekte löschen</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple: Lokale Schnappschüsse von Time Machine</a></li>
+</ul>

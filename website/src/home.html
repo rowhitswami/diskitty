@@ -1,0 +1,114 @@
+<section class="hero">
+<div class="words">
+<h1>{{h1}}</h1>
+<p>{{intro}}</p>
+<div class="actions"><a class="button" href="#get">{{get_button}}</a><a class="button plain" href="{{source}}">{{code_button}}</a></div>
+<p class="muted small">{{works_with}}</p>
+</div>
+<div class="screen">
+<div class="menubar" aria-hidden="true"><span class="on"><svg viewBox="0 0 22 22"><use href="#i-memory"/></svg>{{gb 12.9}}</span><span class="clock">{{clock}}</span><span>9:41</span></div>
+<fieldset class="demo"><legend class="hidden">{{demo_label}}</legend>
+<input type="radio" name="topic" id="topic-agents" checked>
+<input type="radio" name="topic" id="topic-memory">
+<input type="radio" name="topic" id="topic-processor">
+<input type="radio" name="topic" id="topic-disk">
+<input type="radio" name="topic" id="topic-backup">
+{{picture agents agents_alt first}}
+{{picture memory memory_alt}}
+{{picture processor processor_alt}}
+{{picture disk disk_alt}}
+{{picture backup backup_alt}}
+<label for="topic-agents"><span class="hidden">{{agents}}</span></label>
+<label for="topic-memory"><span class="hidden">{{memory}}</span></label>
+<label for="topic-processor"><span class="hidden">{{processor}}</span></label>
+<label for="topic-disk"><span class="hidden">{{disk}}</span></label>
+<label for="topic-backup"><span class="hidden">{{backup}}</span></label>
+</fieldset>
+<p class="note">{{demo_note}}</p>
+</div>
+</section>
+
+<section class="band"><div class="wrap reasons">
+<div class="reason"><div><h2>{{who_title}}</h2><p>{{who_text}}</p>
+<ul class="list"><li>{{who_1}}</li><li>{{who_2}}</li></ul></div>
+<div class="shot cut">{{picture open who_alt}}</div></div>
+
+<div class="reason"><div><h2>{{slow_title}}</h2><p>{{slow_text}}</p>
+<ul class="list"><li>{{slow_1}}</li><li>{{slow_2}}</li></ul></div>
+<div class="shot cut">{{picture memory slow_alt}}</div></div>
+
+<div class="reason"><div><h2>{{back_title}}</h2><p>{{back_text}}</p>
+<ul class="list"><li>{{back_1}}</li><li>{{back_2}}</li></ul></div>
+<div class="shot cut">{{picture project back_alt}}</div></div>
+
+<div class="reason"><div><h2>{{clear_title}}</h2><p>{{clear_text}}</p>
+<ul class="list"><li>{{clear_1}}</li><li>{{clear_2}}</li></ul></div>
+<div class="shot low">{{picture ask clear_alt}}</div></div>
+</div></section>
+
+<section class="pick" id="menubar"><div class="wrap">
+<div class="strip" aria-hidden="true"><span class="on">
+<svg class="i memory" viewBox="0 0 22 22"><use href="#i-memory"/></svg><svg class="i agents" viewBox="0 0 22 22"><use href="#i-agents"/></svg><svg class="i processor" viewBox="0 0 22 22"><use href="#i-processor"/></svg><svg class="i levels" viewBox="0 0 22 22"><use href="#i-levels"/></svg><svg class="i gauge" viewBox="0 0 22 22"><use href="#i-gauge"/></svg><svg class="i terminal" viewBox="0 0 22 22"><use href="#i-terminal"/></svg><svg class="i pulse" viewBox="0 0 22 22"><use href="#i-pulse"/></svg>
+<span class="n agents"><svg viewBox="0 0 22 22"><use href="#i-terminal"/></svg>3</span><span class="n memory"><svg viewBox="0 0 22 22"><use href="#n-memory"/></svg>{{gb 12.9}}</span><span class="n swap"><svg viewBox="0 0 22 22"><use href="#n-swap"/></svg>{{gb 4.2}}</span><span class="n processor"><svg viewBox="0 0 22 22"><use href="#n-processor"/></svg>{{percent 71}}</span><span class="n disk"><svg viewBox="0 0 22 22"><use href="#n-disk"/></svg>{{gb 118}}</span></span><span class="clock">{{clock}}</span><span>9:41</span></div>
+<div class="choices">
+<div class="stack"><h2>{{pick_title}}</h2><p>{{pick_text}}</p></div>
+<div class="stack">
+<fieldset class="icons"><legend>{{pick_icon}}</legend>
+<label><input type="radio" name="icon" id="icon-memory" checked><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#i-memory"/></svg>{{memory}}</label>
+<label><input type="radio" name="icon" id="icon-agents"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#i-agents"/></svg>{{agents}}</label>
+<label><input type="radio" name="icon" id="icon-processor"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#i-processor"/></svg>{{processor}}</label>
+<label><input type="radio" name="icon" id="icon-levels"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#i-levels"/></svg>{{icon_levels}}</label>
+<label><input type="radio" name="icon" id="icon-gauge"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#i-gauge"/></svg>{{icon_gauge}}</label>
+<label><input type="radio" name="icon" id="icon-terminal"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#i-terminal"/></svg>{{icon_terminal}}</label>
+<label><input type="radio" name="icon" id="icon-pulse"><svg viewBox="0 0 22 22" aria-hidden="true"><use href="#i-pulse"/></svg>{{icon_pulse}}</label>
+<label><input type="radio" name="icon" id="icon-none"><span class="blank" aria-hidden="true">12</span>{{icon_none}}</label>
+</fieldset>
+<fieldset class="figures"><legend>{{pick_numbers}}</legend>
+<label><input type="checkbox" id="number-agents">{{agents}}</label>
+<label><input type="checkbox" id="number-memory" checked>{{memory}}</label>
+<label><input type="checkbox" id="number-swap">{{swap}}</label>
+<label><input type="checkbox" id="number-processor" checked>{{processor}}</label>
+<label><input type="checkbox" id="number-disk">{{disk}}</label>
+</fieldset>
+</div></div></div></section>
+
+<section class="band dark"><div class="wrap">
+<h2>{{light_title}}</h2>
+<dl class="numbers"><div><dt>{{light_cpu}}</dt><dd>{{light_cpu_text}}</dd></div><div><dt>{{light_memory}}</dt><dd>{{light_memory_text}}</dd></div><div><dt>{{light_disk}}</dt><dd>{{light_disk_text}}</dd></div><div><dt>{{light_time}}</dt><dd>{{light_time_text}}</dd></div></dl>
+<p class="muted small">{{light_note}}</p>
+</div></section>
+
+<section class="band" id="get"><div class="wrap two">
+<div class="stack"><h2>{{get_title}}</h2>
+<p>{{get_text}}</p>
+<p><a href="{{source}}">{{code_button}}</a></p></div>
+<article class="stack" data-copy="{{copy}}" data-copied="{{copied}}" data-failed="{{copy_failed}}">
+<p>{{get_how}}</p>
+<pre><code>git clone {{source}}
+cd {{folder}}
+scripts/build.sh --install</code></pre>
+<p class="muted small">{{get_need}}</p></article>
+</div></section>
+
+<section class="band raised"><div class="wrap two"><h2>{{stays_title}}</h2>
+<div class="stack"><p>{{stays_text}}</p>
+<p><a href="/privacy/">{{stays_link}}</a></p></div>
+</div></section>
+
+<section class="band cream"><div class="wrap"><h2>{{guides_title}}</h2>{{guide_list}}</div></section>
+
+<section class="band"><div class="wrap two"><h2>{{faq_title}}</h2><div>{{faq}}</div></div></section>
+
+<svg class="hidden" aria-hidden="true">
+<symbol id="i-memory" viewBox="0 0 22 22"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7" opacity=".3"/><circle cx="11" cy="11" r="7" pathLength="100" stroke-dasharray="80 100" stroke-linecap="round" transform="rotate(-90 11 11)"/></g></symbol>
+<symbol id="i-agents" viewBox="0 0 22 22"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" transform="rotate(-70 11 11)"><circle cx="11" cy="11" r="7" pathLength="100" stroke-dasharray="9 11 9 51 0 20" opacity=".3" transform="rotate(216 11 11)"/><circle cx="11" cy="11" r="7" pathLength="100" stroke-dasharray="9 11 9 11 9 51"/></g></symbol>
+<symbol id="i-processor" viewBox="0 0 22 22"><g fill="currentColor"><g opacity=".28"><rect x="1.5" y="4" width="2.4" height="14" rx="1.2"/><rect x="5.7" y="4" width="2.4" height="14" rx="1.2"/><rect x="9.9" y="4" width="2.4" height="14" rx="1.2"/><rect x="14.1" y="4" width="2.4" height="14" rx="1.2"/><rect x="18.3" y="4" width="2.4" height="14" rx="1.2"/></g><rect x="1.5" y="13" width="2.4" height="5" rx="1.2"/><rect x="5.7" y="10" width="2.4" height="8" rx="1.2"/><rect x="9.9" y="11.5" width="2.4" height="6.5" rx="1.2"/><rect x="14.1" y="7" width="2.4" height="11" rx="1.2"/><rect x="18.3" y="8" width="2.4" height="10" rx="1.2"/></g></symbol>
+<symbol id="i-levels" viewBox="0 0 22 22"><g fill="currentColor"><g opacity=".28"><rect x="3" y="3.5" width="4.4" height="15" rx="2.2"/><rect x="8.8" y="3.5" width="4.4" height="15" rx="2.2"/><rect x="14.6" y="3.5" width="4.4" height="15" rx="2.2"/></g><rect x="3" y="6.5" width="4.4" height="12" rx="2.2"/><rect x="8.8" y="8" width="4.4" height="10.5" rx="2.2"/><rect x="14.6" y="7" width="4.4" height="11.5" rx="2.2"/></g></symbol>
+<symbol id="i-gauge" viewBox="0 0 22 22"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M11 11 14 6.6"/></g><circle cx="11" cy="11" r="1.9" fill="currentColor"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 22 22"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="18" height="14" rx="3.4"/><path d="m6 8.4 2.6 2.4L6 13.2M10.8 13.6h3.6"/></g></symbol>
+<symbol id="i-pulse" viewBox="0 0 22 22"><path d="M1.5 12h4L8 5l4.6 12L15 10l1.2 2h4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="n-memory" viewBox="0 0 22 22"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="6.5" width="17" height="9" rx="2"/><path d="M6 6.5V4m5 2.5V4m5 2.5V4M6 18v-2.5m5 2.5v-2.5m5 2.5v-2.5"/></g></symbol>
+<symbol id="n-swap" viewBox="0 0 22 22"><path d="M3 7.5h15m-3.5-3.5L18 7.5 14.5 11M19 14.5H4m3.5-3.5L4 14.5 7.5 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="n-processor" viewBox="0 0 22 22"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="5" width="12" height="12" rx="2.5"/><rect x="8.8" y="8.8" width="4.4" height="4.4" rx="1"/><path d="M8.5 5V2.5m5 2.5V2.5m-5 17V17m5 2.5V17M5 8.5H2.5m2.5 5H2.5m17-5H17m2.5 5H17"/></g></symbol>
+<symbol id="n-disk" viewBox="0 0 22 22"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13 5.4 6.200A2 2 0 0 1 7.200 5h7.600a2 2 0 0 1 1.8 1.200L19.5 13"/><rect x="2.5" y="12" width="17" height="6" rx="2"/><path d="M15.8 15h.1"/></g></symbol>
+</svg>

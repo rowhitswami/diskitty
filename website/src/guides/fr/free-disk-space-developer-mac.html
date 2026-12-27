@@ -1,0 +1,55 @@
+---
+order: 5
+date: 2026-12-27
+title: Que supprimer pour libérer de l’espace sur le Mac où je code ?
+heading: Libérer de l’espace sur un Mac de développeur, sans risque
+teaser: Tout ce que vos outils peuvent recréer ou retélécharger, avec la commande à taper, et ce qu’il vaut mieux laisser en place.
+description: Libérer sans risque de l’espace sur un Mac de développeur : builds Xcode, simulateurs, npm, pnpm, uv, Homebrew, Docker, worktrees, et ce qu’il faut garder.
+promo: Toute la liste, déjà mesurée
+promotext: {{name}} connaît ces emplacements, montre ce que chacun occupe et supprime ce que vous cochez. Il demande d’abord et ne touche jamais à vos propres fichiers.
+---
+<div class="answer"><p><strong>En bref :</strong> commencez par les builds Xcode, puis les caches de vos gestionnaires de paquets. Ils reviennent tout seuls au besoin. Les vieux simulateurs pèsent lourd aussi, mais vous perdez leurs données de test pour de bon. Cette commande montre ce qui prend de la place sur votre Mac :</p>
+<pre><code>du -hd1 ~/Library/Developer/Xcode ~/Library/Caches ~/.npm ~/.cache ~/.gradle 2>/dev/null | sort -h | tail -15</code></pre></div>
+
+<h2>Xcode</h2>
+<p><strong>Les builds.</strong> Xcode garde un dossier pour chaque projet que vous avez ouvert un jour. Si vous les supprimez tous, le prochain build de chaque projet sera plus long, une seule fois.</p>
+<pre><code>rm -rf ~/Library/Developer/Xcode/DerivedData</code></pre>
+<p><strong>Les simulateurs.</strong> La première commande supprime les appareils dont le système n’est plus installé. La deuxième liste les systèmes, qui font chacun plusieurs gigaoctets. La troisième supprime tous ceux que Xcode juge dépassés.</p>
+<pre><code>xcrun simctl delete unavailable
+xcrun simctl runtime list
+xcrun simctl runtime delete --outdated</code></pre>
+<p>Ajoutez <code>--dry-run</code> à la dernière pour voir ce qui serait supprimé.</p>
+<p><strong>À garder :</strong> <code>~/Library/Developer/Xcode/Archives</code>. Pour une app que vous avez publiée, c’est l’archive qui rend les rapports de plantage lisibles. Vous ne pourrez pas refaire la même.</p>
+
+<h2>Les gestionnaires de paquets</h2>
+<div class="scroll"><table>
+<thead><tr><th>Outil</th><th>Commande</th><th>Ce qu’elle fait</th></tr></thead>
+<tbody>
+<tr><td>npm</td><td><code>npm cache clean --force</code></td><td>Vide le cache, qui ne fait que grossir. D’après le manuel de npm, la seule raison de le faire est de récupérer de la place.</td></tr>
+<tr><td>pnpm</td><td><code>pnpm store prune</code></td><td>Supprime les paquets qu’aucun projet n’utilise. Son manuel la dit « sans danger ».</td></tr>
+<tr><td>uv</td><td><code>uv cache prune</code></td><td>Supprime ce qui n’est plus à jour. « Peut être lancée régulièrement sans risque. »</td></tr>
+<tr><td>Homebrew</td><td><code>brew cleanup</code></td><td>Supprime les anciennes versions et les téléchargements dépassés.</td></tr>
+<tr><td>Gradle</td><td>aucune</td><td>Il fait le ménage lui-même. Ce qui n’a pas servi disparaît au bout de 7 ou 30 jours.</td></tr>
+</tbody></table></div>
+
+<h2>Docker</h2>
+<pre><code>docker system df
+docker system prune</code></pre>
+<p>La première commande montre ce qui prend de la place. La seconde supprime les conteneurs arrêtés, les réseaux inutilisés, les images orphelines et le cache de build. Les volumes restent, car ils peuvent contenir des bases de données. N’ajoutez <code>--volumes</code> que si vous n’avez vraiment besoin d’aucun d’eux.</p>
+
+<h2>Ce que les agents IA laissent derrière eux</h2>
+<ul>
+<li><strong>Des copies de vos projets.</strong> Les agents travaillent souvent dans un worktree, qui a son propre <code>node_modules</code>. <a href="/guides/clean-up-git-worktrees/">Comment les nettoyer sans perdre de travail.</a></li>
+<li><strong>Des discussions.</strong> Claude Code les supprime au bout de 30 jours. Le réglage <code>cleanupPeriodDays</code> permet de changer ce délai.</li>
+<li><strong>Des modèles.</strong> <code>ollama list</code> montre ceux que vous avez téléchargés, et <code>ollama rm</code> suivi d’un nom en supprime un.</li>
+</ul>
+
+<h2>Pourquoi l’espace n’est pas encore libre</h2>
+<p>macOS peut garder ce que vous avez supprimé dans un instantané Time Machine, pendant 24 heures au plus. Apple compte cet espace comme disponible : c’est donc le Finder qui a raison, même si d’autres outils en montrent moins.</p>
+
+<h2>Sources</h2>
+<ul>
+<li><a href="https://docs.npmjs.com/cli/v11/commands/npm-cache">npm cache</a>, <a href="https://pnpm.io/cli/store">pnpm store</a>, <a href="https://docs.astral.sh/uv/concepts/cache/">uv cache</a>, <a href="https://docs.brew.sh/Manpage">Homebrew</a>, <a href="https://docs.gradle.org/current/userguide/directory_layout.html">Gradle</a></li>
+<li><a href="https://docs.docker.com/engine/manage-resources/pruning/">Docker : supprimer les objets inutilisés</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple : à propos des instantanés locaux Time Machine</a></li>
+</ul>

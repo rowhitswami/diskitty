@@ -1,0 +1,54 @@
+---
+order: 1
+date: 2026-12-27
+title: O Claude Code deixa meu Mac lento. Como resolver?
+heading: Claude Code lento no Mac: ache a causa e resolva
+teaser: Quase sempre o problema não é o agente. É o que ele abriu e nunca fechou.
+description: Seu Mac trava ou esquenta enquanto o Claude Code trabalha? Veja a pressão da memória, ache os programas que ele abriu, pare os esquecidos e alivie a sessão.
+promo: Veja tudo isto sem digitar nada
+promotext: O {{name}} lista cada agente com todos os programas que ele abriu, a memória, o uso do processador e as portas. Os programas esquecidos por agentes fechados têm uma lista só deles, com um botão para parar todos.
+---
+<div class="answer"><p><strong>Resposta rápida:</strong> veja primeiro a pressão da memória. Se ela estiver amarela ou vermelha, ache os programas que seus agentes abriram e pare os que ninguém usa. Depois, deixe a própria sessão mais leve com <code>/compact</code> ou começando do zero.</p></div>
+
+<h2>1. Veja a pressão da memória</h2>
+<p>Abra o Monitor de Atividade, escolha Memória e olhe o gráfico na parte de baixo. A Apple explica as cores assim: verde quer dizer que o Mac usa a memória de forma eficiente, amarelo que ele “pode acabar precisando de mais RAM” e vermelho que ele “precisa de mais RAM”. O número da memória usada importa menos, porque o macOS enche a memória livre de propósito.</p>
+<p>O mesmo no Terminal:</p>
+<pre><code>memory_pressure -Q
+sysctl vm.swapusage</code></pre>
+<p>O primeiro comando termina com a porcentagem livre. O segundo mostra a troca (swap): o que o macOS precisou passar da memória para o disco. Um pouco de troca é normal. Quando ela cresce vários gigabytes enquanto você trabalha, é por isso que tudo fica lento.</p>
+
+<h2>2. Ache o que os agentes abriram</h2>
+<p>Um agente roda servidores de desenvolvimento, testes, navegadores e programas auxiliares. O Claude Code marca cada programa que abre, então dá para listar todos, até os de sessões que você fechou há muito tempo:</p>
+<pre><code>ps -axEww -o pid=,etime=,command= | grep ' CLAUDECODE=1' | awk '{print $1, $2, $3, $4}'</code></pre>
+<p>Cada linha mostra o número do programa, há quanto tempo ele está rodando e o que ele é. Apps que um agente abriu, como o Docker, também aparecem ali.</p>
+<p>Para ver o que mais usa memória no Mac inteiro:</p>
+<pre><code>ps -Am -o pid,rss,etime,comm | head -15</code></pre>
+<p>A segunda coluna é a memória em kilobytes.</p>
+
+<h2>3. Pare o que ninguém usa</h2>
+<p>É um servidor de desenvolvimento ou um teste de ontem? Peça que ele encerre, usando o número da lista. Este comando encerra o programa de número 12345:</p>
+<pre><code>kill 12345</code></pre>
+<p>Esse é o jeito educado: o programa tem tempo de terminar o que está fazendo. Não faça isso com bancos de dados nem com apps que têm trabalho não salvo. Encerre esses do jeito normal.</p>
+
+<h2>4. Deixe a sessão mais leve</h2>
+<p>O conselho da própria Anthropic para quando o uso do processador ou da memória está alto:</p>
+<ul>
+<li>Use <code>/compact</code> com frequência, para a sessão ter menos coisa para carregar.</li>
+<li>Feche o Claude Code e abra de novo entre uma tarefa grande e outra. <code>claude --continue</code> retoma de onde você estava.</li>
+<li>Coloque pastas grandes de build no <code>.gitignore</code>.</li>
+<li>Abra uma vez com <code>claude --safe-mode</code>. Se assim ele ficar rápido, a causa é um plugin, um servidor MCP ou um hook.</li>
+</ul>
+<p>Se uma sessão sozinha passa de 2,5 GB, o Claude Code mostra um aviso. Nesse caso, fechar e abrir de novo é o jeito de ter a memória de volta.</p>
+
+<h2>5. Se ele travar</h2>
+<p>Pressione Control-C para cancelar o que ele está fazendo. Se nada acontecer, feche o terminal e abra de novo. Na mesma pasta, <code>claude --resume</code> mostra suas sessões anteriores, e você pode continuar a que travou.</p>
+
+<h2>6. Rode menos agentes ao mesmo tempo</h2>
+<p>Cada agente que trabalha precisa de memória para si e para tudo o que roda. Um agente que terminou continua ocupando memória até você fechar. Saber quantos cabem é uma conta simples: <a href="/guides/how-many-ai-agents-mac/">quantos agentes de IA um Mac aguenta ao mesmo tempo?</a></p>
+
+<h2>Fontes</h2>
+<ul>
+<li><a href="https://support.apple.com/guide/activity-monitor/check-if-your-mac-needs-more-ram-actmntr34865/mac">Apple: como saber se o Mac precisa de mais RAM</a></li>
+<li><a href="https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac">Apple: como ver o uso da memória no Monitor de Atividade</a></li>
+<li><a href="https://code.claude.com/docs/en/troubleshooting">Claude Code: solução de problemas (em inglês)</a></li>
+</ul>

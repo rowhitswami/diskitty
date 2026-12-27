@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: It could harm someone or lose their work
+    url: https://github.com/rowhitswami/fullpurr/security/advisories/new
+    about: Report it in private, so it can be fixed before everyone knows

@@ -1,0 +1,54 @@
+---
+order: 1
+date: 2026-12-27
+title: Claude Code makes my Mac slow. How do I fix it?
+heading: Claude Code slow on a Mac: find the cause and fix it
+teaser: Most of the time it isn’t the agent. It’s what the agent started and never stopped.
+description: Your Mac freezes or gets hot while Claude Code works? Check memory pressure, find the programs it started, stop the leftovers and make the session lighter.
+promo: See this without typing
+promotext: {{name}} lists every agent with all the programs it started, their memory, processor use and ports. Leftovers of closed agents have a list of their own, with one button to stop them.
+---
+<div class="answer"><p><strong>The short answer:</strong> look at memory pressure first. If it is yellow or red, find the programs your agents started and stop those nobody needs. Then make the session itself lighter with <code>/compact</code> or a fresh start.</p></div>
+
+<h2>1. Check memory pressure</h2>
+<p>Open Activity Monitor, choose Memory, and look at the graph at the bottom. Apple explains its colours like this: green means your Mac uses its memory efficiently, yellow that it “might eventually need more RAM”, and red that it “needs more RAM”. The number for memory used matters less, because macOS fills free memory on purpose.</p>
+<p>The same in Terminal:</p>
+<pre><code>memory_pressure -Q
+sysctl vm.swapusage</code></pre>
+<p>The first command ends with the free percentage. The second shows swap: what macOS had to move from memory to your disk. Some swap is normal. Swap that grows by gigabytes while you work is why everything feels slow.</p>
+
+<h2>2. Find what the agents started</h2>
+<p>An agent runs dev servers, test runners, browsers and helpers. Claude Code marks every program it starts, so you can list them all, also those from sessions you closed long ago:</p>
+<pre><code>ps -axEww -o pid=,etime=,command= | grep ' CLAUDECODE=1' | awk '{print $1, $2, $3, $4}'</code></pre>
+<p>Each line shows the number of the program, how long it has been running, and what it is. Apps that an agent opened, such as Docker, are in there too.</p>
+<p>To see what takes the most memory on the whole Mac:</p>
+<pre><code>ps -Am -o pid,rss,etime,comm | head -15</code></pre>
+<p>The second column is the memory in kilobytes.</p>
+
+<h2>3. Stop what nobody needs</h2>
+<p>Is it a dev server or a test runner from yesterday? Ask it to quit, with the number from the list. This stops the program with the number 12345:</p>
+<pre><code>kill 12345</code></pre>
+<p>That is the polite way, and it gives the program time to finish. Leave databases and apps with unsaved work alone, and quit those the normal way.</p>
+
+<h2>4. Make the session lighter</h2>
+<p>Anthropic’s own advice for high processor or memory use:</p>
+<ul>
+<li>Use <code>/compact</code> regularly, so the session has less to carry.</li>
+<li>Close Claude Code and start it again between big tasks. <code>claude --continue</code> picks up where you were.</li>
+<li>Put large build folders into <code>.gitignore</code>.</li>
+<li>Start it with <code>claude --safe-mode</code> once. If it is fast then, a plugin, an MCP server or a hook is the cause.</li>
+</ul>
+<p>If one session needs more than 2.5 GB for itself, Claude Code shows a warning. Then a restart is the way to get the memory back.</p>
+
+<h2>5. If it hangs</h2>
+<p>Press Control-C to cancel what it’s doing. If nothing happens, close the terminal and open it again. In the same folder, <code>claude --resume</code> shows your earlier sessions, and you can go on with the one that hung.</p>
+
+<h2>6. Run fewer at a time</h2>
+<p>Each working agent needs memory for itself and for everything it runs. A finished one keeps its memory until you close it. How many fit is a question of simple arithmetic: <a href="/guides/how-many-ai-agents-mac/">how many AI agents can a Mac run at once?</a></p>
+
+<h2>Sources</h2>
+<ul>
+<li><a href="https://support.apple.com/guide/activity-monitor/check-if-your-mac-needs-more-ram-actmntr34865/mac">Apple: Check if your Mac needs more RAM</a></li>
+<li><a href="https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac">Apple: View memory usage in Activity Monitor</a></li>
+<li><a href="https://code.claude.com/docs/en/troubleshooting">Claude Code: Troubleshooting</a></li>
+</ul>

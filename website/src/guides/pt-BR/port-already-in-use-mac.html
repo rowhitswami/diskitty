@@ -1,0 +1,37 @@
+---
+order: 2
+date: 2026-12-27
+title: A porta 3000 já está em uso. Como liberar no Mac?
+heading: Porta já em uso no Mac: descubra quem usa e libere
+teaser: Dois comandos: um mostra o programa que ocupa a porta, o outro encerra esse programa.
+description: Descubra qual programa usa a porta 3000, 5173 ou 8080 no seu Mac, de qual projeto ele é e como encerrar sem risco. E por que a porta 5000 está sempre ocupada.
+promo: Cada porta, com o projeto dela
+promotext: O {{name}} mostra as portas de cada servidor de desenvolvimento ao lado do agente ou do projeto dele. Clique em uma porta para abrir no navegador, ou pare o servidor.
+---
+<div class="answer"><p><strong>Resposta rápida:</strong> este comando mostra quem usa a porta 3000.</p>
+<pre><code>lsof -nP -iTCP:3000 -sTCP:LISTEN</code></pre>
+<p>E este encerra o programa.</p>
+<pre><code>kill $(lsof -tiTCP:3000 -sTCP:LISTEN)</code></pre></div>
+
+<h2>1. Veja qual é o programa</h2>
+<p>O primeiro comando mostra uma linha com o nome do programa e, em PID, o número dele. Muitas vezes o nome é só “node” ou “python3”. Para ver o comando inteiro e há quanto tempo ele está rodando, use o número, aqui 12345:</p>
+<pre><code>ps -o etime=,command= -p 12345</code></pre>
+
+<h2>2. Veja de qual projeto ele é</h2>
+<p>Este comando mostra a pasta em que o programa foi iniciado:</p>
+<pre><code>lsof -a -p 12345 -d cwd -Fn | tail -1 | cut -c2-</code></pre>
+<p>Vale a pena conferir: com vários agentes trabalhando, o servidor na porta 3000 pode ser o que outro agente está testando agora.</p>
+
+<h2>3. Encerre o programa</h2>
+<pre><code>kill 12345</code></pre>
+<p>Assim você pede que o programa encerre. Se a porta continuar ocupada depois de alguns segundos, force com <code>kill -9 12345</code>. Um servidor de desenvolvimento não perde nada com isso. Um banco de dados pode perder, então encerre do mesmo jeito que você iniciou.</p>
+
+<h2>4. Veja todas as portas de uma vez</h2>
+<pre><code>lsof -nP -iTCP -sTCP:LISTEN</code></pre>
+
+<h2>As portas 5000 e 7000 estão sempre ocupadas</h2>
+<p>Se o nome for “ControlCe”, abreviação de ControlCenter, é o próprio macOS. Ele recebe AirPlay nessas duas portas. Use outra porta no seu projeto, ou desative o receptor em Ajustes do Sistema, em Geral, AirDrop e Continuidade, Receptor de AirPlay. Nas versões mais antigas do macOS, essa página se chama AirDrop e Handoff.</p>
+
+<h2>Por que isso acontece mais com agentes de IA</h2>
+<p>Os agentes iniciam servidores de desenvolvimento em segundo plano para ver o próprio trabalho. Quando a sessão termina, o servidor pode ficar para trás e continuar com a porta. O próximo agente então usa a 3001, o seguinte a 3002, e depois de uma semana você tem vários servidores que ninguém olha, cada um com algumas centenas de megabytes de memória.</p>
+<p>Dois hábitos ajudam: peça ao agente que, no fim do trabalho, pare os servidores que iniciou, e olhe a lista acima de vez em quando.</p>

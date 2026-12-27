@@ -1,0 +1,62 @@
+---
+order: 3
+date: 2026-12-27
+title: AI 에이전트가 내 파일을 삭제했어요. 어떻게 복구하나요?
+heading: AI 에이전트가 삭제한 파일 복구하는 방법 6가지
+teaser: 찾아볼 곳은 여섯 군데예요. 작업을 가장 많이 살릴 수 있는 순서로 정리했어요.
+description: Claude Code, Codex 같은 에이전트가 맥에서 파일을 지우거나 덮어썼나요? /rewind, git, 편집기, Time Machine, 대화 기록에서 되찾는 방법이에요.
+promo: 다음에는 클릭 한 번으로 되돌리기
+promotext: {{name}}는 프로젝트가 바뀔 때마다 버전을 저장해요. git이 모르는 파일까지 저장하고, 프로젝트에서 파일이 사라지면 바로 알려 주고, 복원할 수 있어요.
+---
+<div class="answer"><p><strong>먼저 에이전트를 멈추세요.</strong> Esc 키나 Control-C를 누르고, 아직 아무것도 고치지 못하게 하세요. <code>git clean</code>, <code>git gc</code>, <code>git checkout .</code>도 실행하지 마세요. 지금부터 찾으려는 것을 지워 버리는 명령어예요.</p></div>
+
+<h2>1. 세션 되감기</h2>
+<p>Claude Code에서 <code>/rewind</code>를 입력하고, 문제가 생기기 전의 메시지를 선택하세요. 코드나 대화, 또는 둘 다 복원할 수 있어요. 단, Claude Code의 편집 도구로 바꾼 내용만 복원돼요. <code>rm</code>이나 <code>mv</code> 같은 명령어로만 바뀐 파일은 추적하지 않으니, 그런 파일은 다음 단계로 넘어가세요.</p>
+
+<h2>2. git에서 찾기</h2>
+<p>커밋한 적이 있는 파일이라면 마지막으로 커밋한 상태로 되돌릴 수 있어요. 여기서는 src/main.ts 파일을 예로 들게요.</p>
+<pre><code>git restore --source=HEAD --staged --worktree src/main.ts</code></pre>
+<p>예를 들어 하드 리셋으로 커밋이 사라졌어도, git은 이전에 어디에 있었는지 기억하고 있어요.</p>
+<pre><code>git reflog</code></pre>
+<p>문제가 생기기 전의 줄을 찾아서 그 상태에 이름을 붙이세요. 두 번째 줄이라면 <code>HEAD@{1}</code>이에요.</p>
+<pre><code>git branch rescue HEAD@{1}</code></pre>
+<p>git은 기본적으로 이 목록을 90일 동안 보관해요. 어느 브랜치에도 속하지 않은 커밋은 30일 동안 보관해요.</p>
+<p><code>git add</code>로 추가만 하고 커밋하지 않은 파일이라면, 내용은 아직 남아 있고 이름만 없어졌어요.</p>
+<pre><code>git fsck --lost-found
+ls -lt .git/lost-found/other</code></pre>
+<p>삭제한 스태시는 git 설명서에 나온 이 명령어로 찾을 수 있어요. 더 이상 어디에도 연결되지 않은 스태시를 보여 줘요.</p>
+<pre><code>git fsck --unreachable | grep commit | cut -d' ' -f3 | xargs git log --merges --no-walk --grep=WIP --oneline</code></pre>
+<p>줄마다 맨 앞에 짧은 코드가 있어요. 찾던 스태시의 코드가 <code>4399600</code>이라면, 이렇게 목록에 다시 넣고 적용하세요.</p>
+<pre><code>git stash store 4399600
+git stash pop</code></pre>
+
+<h2>3. 편집기에서 찾기</h2>
+<p>VS Code와 이를 바탕으로 만든 편집기는 그 안에서 저장한 파일의 기록을 남겨요. 명령 팔레트(Command Palette)를 열고 “Local History: Find Entry to Restore”를 선택하세요. 이미 없어진 파일도 찾아 줘요.</p>
+
+<h2>4. 대화 기록에서 찾기</h2>
+<p>Claude Code는 파일을 바꾸기 전에 먼저 읽고, 읽은 내용은 대화에 남아요. 대화는 내 Mac에 저장돼 있어요. 이 명령어는 그 파일 이름이 나오는 대화를 모두 찾아 줘요.</p>
+<pre><code>grep -l "main.ts" ~/.claude/projects/*/*.jsonl</code></pre>
+<p>그다음 새 세션을 열고, 그 대화에서 파일의 마지막 전체 내용을 찾아 달라고 하세요. 설정을 바꾸지 않았다면 대화는 30일 동안 보관돼요.</p>
+
+<h2>5. Time Machine</h2>
+<p>Finder에서 폴더를 열고 Time Machine을 시작하세요. Time Machine은 백업 디스크뿐 아니라 Mac 자체에도 스냅샷을 남겨요. 한 시간에 하나쯤 만들고, 각각 24시간 동안 보관해요. 그래서 백업 디스크가 곁에 없어도 도움이 될 수 있어요.</p>
+<pre><code>tmutil listlocalsnapshots /</code></pre>
+<p>아무것도 나오지 않으면 스냅샷이 없는 거예요.</p>
+
+<h2>6. 휴지통, 가끔은 여기에 있어요</h2>
+<p><code>rm</code>으로 삭제한 파일은 휴지통으로 가지 않아요. 그래도 파일을 휴지통으로 옮기는 도구도 있으니 한번 열어 보세요.</p>
+
+<h2>같은 일을 다시 겪지 않으려면</h2>
+<ul>
+<li>에이전트에게 큰 작업을 맡기기 전에 커밋하세요.</li>
+<li>자주 푸시하세요. 내 Mac에만 있는 커밋은 Mac을 잃으면 함께 사라져요.</li>
+<li>에이전트마다 프로젝트 사본을 따로 주세요. <code>claude --worktree</code>를 쓰면 돼요.</li>
+<li>git이 저장하지 않는 것도 있어요: <code>.env</code> 파일, 로컬 데이터베이스, <code>.gitignore</code>에 적힌 모든 것.</li>
+</ul>
+
+<h2>출처</h2>
+<ul>
+<li><a href="https://code.claude.com/docs/en/checkpointing">Claude Code: 체크포인트</a> 및 <a href="https://code.claude.com/docs/en/sessions">세션</a></li>
+<li><a href="https://git-scm.com/docs/git-reflog">Git: reflog</a>, <a href="https://git-scm.com/docs/git-fsck">fsck</a> 및 <a href="https://git-scm.com/docs/git-stash">stash</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple: Time Machine 로컬 스냅샷에 관하여</a></li>
+</ul>

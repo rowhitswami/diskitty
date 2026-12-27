@@ -1,0 +1,50 @@
+---
+order: 4
+date: 2026-12-27
+title: 一台 Mac 能同时跑几个 AI 智能体？
+heading: 一台 Mac 能同时跑几个 AI 编程智能体？
+teaser: 16 GB 内存的 Mac：轻量的能跑四个左右，要构建 App 或操控浏览器的能跑两个。
+description: 8、16、24、32 或 48 GB 内存的 Mac，能同时跑几个 Claude Code 或 Codex 智能体？怎么自己算，又怎么腾出内存再开一个。
+promo: 你的 Mac 现在还能开几个
+promotext: {{name}} 会测量智能体实际占用多少，告诉你此刻还能再开几个，以及先不够用的是内存还是处理器。
+---
+<div class="answer"><p><strong>简单来说：</strong>打开平常用的 App，看还有多少空闲内存，再除以一个智能体工作时占用的内存。带开发服务器的智能体，大约占 1.5 GB。要构建 iPhone App 或操控浏览器的，占 3 GB 或更多。</p></div>
+
+<h2>一个智能体占用多少</h2>
+<p>智能体本身占用不多。在我们的 MacBook Air 上，一个在等待的 Claude Code 会话占用 110 到 220 MB，在终端里工作的大约 280 MB。它运行的程序占得就多了：加上开发服务器、测试程序、浏览器和语言服务器，有一个会话一共占用 3.2 GB。</p>
+
+<h2>能跑几个</h2>
+<p>这里假设 macOS、一个浏览器和一个编辑器都开着，并留出 5% 的内存。</p>
+<div class="scroll"><table>
+<thead><tr><th>Mac 的内存</th><th class="n">App 占用</th><th class="n">智能体数，每个 1.5 GB</th><th class="n">智能体数，每个 3 GB</th></tr></thead>
+<tbody>
+<tr><td>8 GB</td><td class="n">5.5 GB</td><td class="n">1</td><td class="n">0</td></tr>
+<tr><td>16 GB</td><td class="n">8 GB</td><td class="n">4</td><td class="n">2</td></tr>
+<tr><td>24 GB</td><td class="n">9 GB</td><td class="n">9</td><td class="n">4</td></tr>
+<tr><td>32 GB</td><td class="n">10 GB</td><td class="n">13</td><td class="n">6</td></tr>
+<tr><td>48 GB</td><td class="n">12 GB</td><td class="n">22</td><td class="n">11</td></tr>
+</tbody></table></div>
+<p>如果都是轻量的智能体，从 24 GB 起，先不够用的是处理器。智能体在构建或测试时，平均会占满 1.5 个核心，所以 10 个核心够 6 个同时工作。再多也能跑，只是会更慢。</p>
+
+<h2>算算你的 Mac</h2>
+<ol>
+<li>打开你平常一直开着的 App，先不开智能体。</li>
+<li>在“活动监视器”的“内存”里，看“已使用内存”。</li>
+<li>用总内存的 95% 减去这个数，再把剩下的除以 1.5 或 3。</li>
+</ol>
+<p>以 16 GB 内存、已用 8 GB 为例：15.2 减 8 等于 7.2，7.2 除以 1.5 等于 4.8，所以是四个。</p>
+
+<h2>开得太多，会有这些迹象</h2>
+<ul>
+<li>“活动监视器”里的内存压力是黄色或红色。</li>
+<li>一小时之内，交换空间的占用涨了几个 GB。</li>
+<li>打字有延迟，或者 Mac 发烫，智能体也比平时慢。</li>
+</ul>
+
+<h2>怎样再多开一个</h2>
+<ul>
+<li><strong>关闭已完成的智能体。</strong>它们会一直占着内存。以后需要时，用 <code>claude --resume</code> 就能找回对话。</li>
+<li><strong>限制测试程序。</strong>Vitest 和 Jest 默认会用掉大部分核心。对智能体来说，<code>--maxWorkers=2</code> 就够了。</li>
+<li><strong>停掉残留程序。</strong>会话关闭后，留下的服务器还会继续占用内存。<a href="/guides/port-already-in-use-mac/">按端口找出它们。</a></li>
+<li><strong>用不到 Docker 时就退出它。</strong>即使没有容器在运行，它的虚拟机也可能占用好几个 GB。</li>
+</ul>

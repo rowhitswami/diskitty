@@ -1,0 +1,62 @@
+---
+order: 3
+date: 2026-12-27
+title: Ein KI-Agent hat meine Dateien gelöscht. Wie bekomme ich sie zurück?
+heading: KI-Agent hat Dateien gelöscht? So bekommst du sie zurück
+teaser: Sechs Orte, an denen du suchen kannst, in der Reihenfolge, die am meisten rettet.
+description: Claude Code, Codex oder ein anderer Agent hat Dateien gelöscht oder überschrieben? Hol sie zurück: mit /rewind, Git, dem Editor, Time Machine oder aus dem Chat.
+promo: Nächstes Mal mit einem Klick zurück
+promotext: {{name}} sichert nach jeder Änderung eine Version jedes Projekts, auch von Dateien, die Git nicht kennt. Fehlen in einem Projekt plötzlich Dateien, sagt dir die App sofort Bescheid und kann sie zurückholen.
+---
+<div class="answer"><p><strong>Stoppe zuerst den Agenten.</strong> Drück Escape oder Control-C und lass ihn noch nichts reparieren. Führ auch <code>git clean</code>, <code>git gc</code> und <code>git checkout .</code> nicht aus. Sie löschen genau das, wonach du gleich suchst.</p></div>
+
+<h2>1. Die Sitzung zurückspulen</h2>
+<p>Gib in Claude Code <code>/rewind</code> ein und wähle die Nachricht aus, die vor dem Unglück kam. Claude Code kann den Code zurückholen, das Gespräch oder beides. Es kennt aber nur Änderungen, die es selbst in eine Datei geschrieben hat. Dateien, die ein Befehl wie <code>rm</code> oder <code>mv</code> gelöscht oder verschoben hat, merkt es sich nicht. Für sie geht es mit dem nächsten Schritt weiter.</p>
+
+<h2>2. In Git nachsehen</h2>
+<p>War die Datei in einem Commit, holt dieser Befehl sie so zurück, wie sie im letzten Commit war. Hier heißt die Datei src/main.ts:</p>
+<pre><code>git restore --source=HEAD --staged --worktree src/main.ts</code></pre>
+<p>Sind Commits weg, zum Beispiel nach einem harten Reset, weiß Git trotzdem noch, wo du warst:</p>
+<pre><code>git reflog</code></pre>
+<p>Such die Zeile von vor dem Unglück und gib diesem Stand einen Namen. Ist es die zweite Zeile, dann ist das <code>HEAD@{1}</code>:</p>
+<pre><code>git branch rescue HEAD@{1}</code></pre>
+<p>Normalerweise behält Git diese Liste 90 Tage, bei Commits, zu denen kein Branch mehr führt, 30 Tage.</p>
+<p>Hast du die Datei mit <code>git add</code> hinzugefügt, aber nie einen Commit gemacht, ist ihr Inhalt noch da, nur ohne Namen:</p>
+<pre><code>git fsck --lost-found
+ls -lt .git/lost-found/other</code></pre>
+<p>Ist ein Stash weg, hilft dieser Befehl aus dem Handbuch von Git. Er listet die Stashes auf, zu denen nichts mehr führt:</p>
+<pre><code>git fsck --unreachable | grep commit | cut -d' ' -f3 | xargs git log --merges --no-walk --grep=WIP --oneline</code></pre>
+<p>Jede Zeile beginnt mit einem kurzen Code. Ist <code>4399600</code> der richtige, setzt du den Stash damit wieder auf die Liste und wendest ihn an:</p>
+<pre><code>git stash store 4399600
+git stash pop</code></pre>
+
+<h2>3. Im Editor nachsehen</h2>
+<p>VS&nbsp;Code und Editoren, die darauf aufbauen, führen einen Verlauf aller Dateien, die du darin gespeichert hast. Öffne die Command Palette und wähle „Local History: Find Entry to Restore“. Das findet auch Dateien, die es nicht mehr gibt.</p>
+
+<h2>4. Im Chat nachsehen</h2>
+<p>Claude Code liest eine Datei, bevor es sie ändert, und was es gelesen hat, bleibt im Chat. Die Chats liegen auf deinem Mac. Dieser Befehl findet jeden Chat, in dem der Dateiname vorkommt:</p>
+<pre><code>grep -l "main.ts" ~/.claude/projects/*/*.jsonl</code></pre>
+<p>Öffne dann eine neue Sitzung und bitte Claude Code, in diesem Chat den letzten vollständigen Inhalt der Datei zu suchen. Chats werden 30 Tage aufbewahrt, wenn du nichts anderes einstellst.</p>
+
+<h2>5. Time Machine</h2>
+<p>Öffne den Ordner im Finder und starte Time Machine. Es sichert nicht nur auf die Backup-Festplatte, sondern legt auch Schnappschüsse auf dem Mac selbst an: etwa einen pro Stunde, und jeder bleibt 24 Stunden. So hilft es vielleicht auch dann, wenn du die Festplatte nicht dabeihast.</p>
+<pre><code>tmutil listlocalsnapshots /</code></pre>
+<p>Erscheint hier nichts, gibt es keine Schnappschüsse.</p>
+
+<h2>6. Der Papierkorb, aber nur manchmal</h2>
+<p>Dateien, die mit <code>rm</code> gelöscht wurden, landen nie im Papierkorb. Ein kurzer Blick kostet trotzdem nichts, denn manche Tools legen Dateien dort ab.</p>
+
+<h2>Damit es nicht noch einmal passiert</h2>
+<ul>
+<li>Mach einen Commit, bevor ein Agent mit etwas Großem anfängt.</li>
+<li>Pushe oft. Ein Commit, den es nur auf deinem Mac gibt, ist mit deinem Mac weg.</li>
+<li>Gib jedem Agenten eine eigene Kopie des Projekts, zum Beispiel mit <code>claude --worktree</code>.</li>
+<li>Denk daran, was Git nicht sichert: <code>.env</code>-Dateien, lokale Datenbanken und alles in <code>.gitignore</code>.</li>
+</ul>
+
+<h2>Quellen</h2>
+<ul>
+<li><a href="https://code.claude.com/docs/en/checkpointing">Claude Code: Checkpointing</a> und <a href="https://code.claude.com/docs/en/sessions">Sitzungen</a></li>
+<li><a href="https://git-scm.com/docs/git-reflog">Git: reflog</a>, <a href="https://git-scm.com/docs/git-fsck">fsck</a> und <a href="https://git-scm.com/docs/git-stash">stash</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple: Lokale Schnappschüsse von Time Machine</a></li>
+</ul>

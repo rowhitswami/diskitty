@@ -1,0 +1,55 @@
+---
+order: 5
+date: 2026-12-27
+title: 写代码的 Mac 空间不足，哪些能删？
+heading: Mac 磁盘空间不足：开发者可以放心清理这些
+teaser: 工具能重新生成或下载的都在这里，每样都附有命令，还会告诉你哪些不要动。
+description: 安全清理开发用 Mac 的磁盘空间：Xcode 构建文件、模拟器、npm、pnpm、uv、Homebrew、Docker 和 worktree，以及不要删什么。
+promo: 整份清单，大小都已算好
+promotext: {{name}} 知道这些位置，会显示每一处占了多少，只清除你勾选的。清除之前会先问你，也绝不碰你自己的文件。
+---
+<div class="answer"><p><strong>简单来说：</strong>先清除 Xcode 的构建文件，再清除包管理器的缓存，这些在需要时都会自动回来。旧的模拟器也很占空间，但里面的测试数据删了就找不回来了。用这条命令，可以看出你的 Mac 上哪些占得多：</p>
+<pre><code>du -hd1 ~/Library/Developer/Xcode ~/Library/Caches ~/.npm ~/.cache ~/.gradle 2>/dev/null | sort -h | tail -15</code></pre></div>
+
+<h2>Xcode</h2>
+<p><strong>构建文件。</strong>你打开过的每个项目，Xcode 都会留一个文件夹。全部删掉也没关系，只是每个项目的下一次构建会慢一些。</p>
+<pre><code>rm -rf ~/Library/Developer/Xcode/DerivedData</code></pre>
+<p><strong>模拟器。</strong>第一条命令会删除系统已经卸载的模拟器。第二条列出各个系统，每个都有好几个 GB。第三条会删除 Xcode 认为过时的所有系统。</p>
+<pre><code>xcrun simctl delete unavailable
+xcrun simctl runtime list
+xcrun simctl runtime delete --outdated</code></pre>
+<p>在最后一条后面加上 <code>--dry-run</code>，可以先看看会删掉什么。</p>
+<p><strong>这个不要动：</strong><code>~/Library/Developer/Xcode/Archives</code>。里面是 App 的归档。已经发布的 App，要靠它才能看懂崩溃报告。删掉之后，没有办法再做出一份一样的。</p>
+
+<h2>包管理器</h2>
+<div class="scroll"><table>
+<thead><tr><th>工具</th><th>命令</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>npm</td><td><code>npm cache clean --force</code></td><td>清空缓存，它只会越来越大。npm 的手册说，清空它的唯一理由就是腾出空间。</td></tr>
+<tr><td>pnpm</td><td><code>pnpm store prune</code></td><td>删除没有项目在用的软件包。它的手册说这“没有害处”。</td></tr>
+<tr><td>uv</td><td><code>uv cache prune</code></td><td>删除过时的内容，“可以放心地定期运行”。</td></tr>
+<tr><td>Homebrew</td><td><code>brew cleanup</code></td><td>删除旧版本和过时的下载文件。</td></tr>
+<tr><td>Gradle</td><td>无</td><td>它会自己清理。没用到的内容，7 天或 30 天后就会删除。</td></tr>
+</tbody></table></div>
+
+<h2>Docker</h2>
+<pre><code>docker system df
+docker system prune</code></pre>
+<p>第一条显示是什么占了空间。第二条会删除已停止的容器、没用到的网络、残留的镜像和构建缓存。数据卷会保留，因为里面可能有数据库。只有确定一个都不需要时，才加上 <code>--volumes</code>。</p>
+
+<h2>AI 智能体留下的东西</h2>
+<ul>
+<li><strong>项目副本。</strong>智能体常在 worktree 里工作，里面有单独的一份 <code>node_modules</code>。<a href="/guides/clean-up-git-worktrees/">怎样清理它们，又不丢失内容。</a></li>
+<li><strong>对话。</strong>Claude Code 会在 30 天后删除对话。这个天数可以用设置项 <code>cleanupPeriodDays</code> 更改。</li>
+<li><strong>模型。</strong><code>ollama list</code> 会显示你下载过哪些模型，<code>ollama rm</code> 加上名称可以删除一个。</li>
+</ul>
+
+<h2>为什么空间还没有腾出来</h2>
+<p>你删掉的内容，macOS 可能还会在“时间机器”的快照里保留最多 24 小时。Apple 把这部分算作可用空间，所以即使其他工具显示的可用空间比较少，访达里的数字也是对的。</p>
+
+<h2>资料来源</h2>
+<ul>
+<li><a href="https://docs.npmjs.com/cli/v11/commands/npm-cache">npm cache</a>、<a href="https://pnpm.io/cli/store">pnpm store</a>、<a href="https://docs.astral.sh/uv/concepts/cache/">uv cache</a>、<a href="https://docs.brew.sh/Manpage">Homebrew</a>、<a href="https://docs.gradle.org/current/userguide/directory_layout.html">Gradle</a></li>
+<li><a href="https://docs.docker.com/engine/manage-resources/pruning/">Docker：清理不用的对象</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple：关于“时间机器”本地快照</a></li>
+</ul>

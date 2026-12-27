@@ -1,0 +1,195 @@
+import AppKit
+import Observation
+import SwiftUI
+import AppCore
+
+/// The menu bar icon and the sheet of glass under it.
+@MainActor
+final class MenuBar: NSObject {
+    private let model: AppModel
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private let window: SheetWindow
+    private var clicksOutside: Any?
+    private var look: MenuBarLook?
+
+    init(model: AppModel) {
+        self.model = model
+        window = SheetWindow(model: model)
+        super.init()
+        window.onDismiss = { [weak self] in self?.close() }
+        item.button?.target = self
+        item.button?.action = #selector(clicked)
+        item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
+        refresh()
+    }
+
+    @objc private func clicked() {
+        let event = NSApp.currentEvent
+        if event?.type == .rightMouseDown || event?.modifierFlags.contains(.control) == true { return showMenu() }
+        toggle()
+    }
+
+    func toggle() { model.isOpen ? close() : open() }
+
+    func open(at page: AppModel.Page? = nil) {
+        guard let button = item.button, let bar = button.window else { return }
+        if !model.isOpen {
+            window.show(under: bar.convertToScreen(button.convert(button.bounds, to: nil)), on: bar.screen ?? .main)
+            button.highlight(true)
+            clicksOutside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+                // Clicks in the system's file window belong to another program, but they aren't outside.
+                Task { @MainActor in if NSApp.modalWindow == nil { self?.close() } }
+            }
+        }
+        Task { await model.opened(at: page) }
+    }
+
+    func close() {
+        guard model.isOpen else { return }
+        clicksOutside.map(NSEvent.removeMonitor)
+        clicksOutside = nil
+        item.button?.highlight(false)
+        window.hide()
+    }
+
+    /// Redraws the icon now, and again whenever anything it shows changes.
+    private func refresh() {
+        withObservationTracking {
+            let now = MenuBarLook(model)
+            if now != look {
+                look = now
+                item.button?.image = now.image()
+                item.button?.setAccessibilityLabel(now.words)
+                checkRoom()
+            }
+            let tip = model.needs.first?.title ?? localized("Nothing needs you")
+            if item.button?.toolTip != tip { item.button?.toolTip = tip }
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.refresh() }
+        }
+    }
+
+    /// An item that's too wide would be gone without a word, so the settings say it.
+    private func checkRoom() {
+        Task {
+            // macOS needs a moment to move everything.
+            try? await Task.sleep(for: .seconds(0.6))
+            guard let place = item.button?.window, let screen = place.screen else { return }
+            let isHidden = place.frame.minX < (screen.auxiliaryTopRightArea?.minX ?? screen.frame.minX)
+            if isHidden != model.isHiddenByNotch { model.isHiddenByNotch = isHidden }
+        }
+    }
+
+    // MARK: The menu on a right click
+
+    private func showMenu() {
+        close()
+        guard let button = item.button else { return }
+        let menu = Self.menu(model, target: self, #selector(pickIcon), #selector(pickNumber), #selector(stack))
+        menu.addItem(.separator())
+        add(localized("Check Again"), #selector(check), "r", to: menu)
+        add(localized("Settings…"), #selector(settings), ",", to: menu)
+        menu.addItem(.separator())
+        add(localized("Quit \(Product.name)"), #selector(quit), "q", to: menu)
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 6), in: button)
+    }
+
+    private func add(_ title: String, _ action: Selector, _ key: String, to menu: NSMenu) {
+        let entry = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        entry.target = self
+        menu.addItem(entry)
+    }
+
+    /// The same choices as in the settings.
+    static func menu(_ model: AppModel, target: AnyObject, _ icon: Selector, _ number: Selector, _ stack: Selector) -> NSMenu {
+        let menu = NSMenu(), preferences = model.preferences
+        func add(_ title: String, _ action: Selector, _ value: Any?, isOn: Bool, isEnabled: Bool = true, image: NSImage? = nil) {
+            let entry = NSMenuItem(title: title, action: isEnabled ? action : nil, keyEquivalent: "")
+            entry.target = target
+            entry.representedObject = value
+            entry.state = isOn ? .on : .off
+            entry.image = image
+            menu.addItem(entry)
+        }
+        menu.addItem(.sectionHeader(title: localized("Icon")))
+        for icon_ in MenuBarLook.Icon.allCases {
+            add(icon_.name, icon, icon_.rawValue, isOn: preferences.menuBarIcon == icon_, isEnabled: preferences.canUse(icon_), image: icon_ == .none ? nil : MenuBarLook.sample(icon_, model).image())
+        }
+        menu.addItem(.sectionHeader(title: localized("Numbers")))
+        for number_ in MenuBarLook.Number.allCases { add(number_.name, number, number_.rawValue, isOn: preferences.menuBarNumbers.contains(number_)) }
+        add(localized("In Two Lines"), stack, nil, isOn: preferences.menuBarStacked, isEnabled: preferences.menuBarNumbers.count > 1)
+        return menu
+    }
+
+    @objc private func pickIcon(_ sender: NSMenuItem) {
+        if let icon = (sender.representedObject as? String).flatMap(MenuBarLook.Icon.init) { model.preferences.use(icon) }
+    }
+
+    @objc private func pickNumber(_ sender: NSMenuItem) {
+        if let number = (sender.representedObject as? String).flatMap(MenuBarLook.Number.init) { model.preferences.toggle(number) }
+    }
+
+    @objc private func stack() { model.preferences.menuBarStacked.toggle() }
+    @objc private func check() { Task { await model.checkAgain() } }
+    @objc private func settings() { open(at: .settings) }
+    @objc private func quit() { NSApp.terminate(nil) }
+}
+
+/// A clear window that only holds the sheet. Clicks beside the sheet go to whatever is behind it.
+@MainActor
+final class SheetWindow: NSPanel {
+    private let model: AppModel
+    var onDismiss: () -> Void = {}
+
+    init(model: AppModel) {
+        self.model = model
+        let size = NSSize(width: Theme.width + 2 * Theme.shadowRoom, height: Theme.height + Theme.shadowRoom)
+        super.init(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        isOpaque = false
+        backgroundColor = .clear
+        // The sheet draws its own, because the system's would be cut to the window.
+        hasShadow = false
+        level = .popUpMenu
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        isReleasedWhenClosed = false
+        hidesOnDeactivate = false
+        animationBehavior = .none
+    }
+
+    override var canBecomeKey: Bool { true }
+    override func cancelOperation(_ sender: Any?) { onDismiss() }
+
+    override func resignKey() {
+        super.resignKey()
+        // A file picker opened from the sheet takes the focus without closing it.
+        if NSApp.modalWindow == nil { onDismiss() }
+    }
+
+    func show(under icon: NSRect, on screen: NSScreen?) {
+        let area = screen?.visibleFrame ?? icon
+        let half = Theme.width / 2
+        let x = min(max(icon.midX, area.minX + half + 8), area.maxX - half - 8)
+        setFrameOrigin(NSPoint(x: x - frame.width / 2, y: icon.minY - 6 - frame.height))
+        // A new view each time, so nothing in it keeps running while it's hidden.
+        contentView = FirstClickView(rootView: PanelView(model: model))
+        alphaValue = 0
+        makeKeyAndOrderFront(nil)
+        model.isOpen = true
+        NSAnimationContext.runAnimationGroup { $0.duration = 0.14; animator().alphaValue = 1 }
+    }
+
+    func hide() {
+        model.isOpen = false
+        NSAnimationContext.runAnimationGroup({ $0.duration = 0.14; animator().alphaValue = 0 }, completionHandler: { [weak self] in
+            Task { @MainActor in
+                guard let self, !self.model.isOpen else { return }
+                self.orderOut(nil)
+                self.contentView = nil
+            }
+        })
+    }
+
+    private final class FirstClickView<Content: View>: NSHostingView<Content> {
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    }
+}

@@ -1,0 +1,253 @@
+import CoreServices
+import Darwin
+import Foundation
+
+/// Takes a version of a project a few seconds after something in it changes.
+public final class VersionKeeper: @unchecked Sendable {
+    public struct Target: Hashable, Sendable {
+        public let folder: URL
+        public let project: URL
+        /// Folders inside it that tools make again.
+        public let ignored: Set<String>
+
+        public init(folder: URL, project: URL, ignored: Set<String> = []) {
+            self.folder = folder
+            self.project = project
+            self.ignored = ignored
+        }
+    }
+
+    private final class State {
+        var target: Target
+        /// Stays with the folder when it's renamed, which is how a rename is told apart from a deletion.
+        let handle: Int32
+        /// When the oldest change that isn't saved yet was made. All times here are counted in seconds the Mac was awake: with dates, nothing more would be saved after the clock is set back.
+        var waitingSince: TimeInterval?
+        var next: DispatchWorkItem?
+        /// Not before then, so that large projects don't keep the disk busy.
+        var ready: TimeInterval = 0
+        var taken: TimeInterval?
+
+        init(_ target: Target) {
+            self.target = target
+            handle = open(target.folder.path, O_EVTONLY | O_CLOEXEC)
+        }
+
+        deinit { if handle >= 0 { close(handle) } }
+    }
+
+    private let versions: Versions
+    private let quiet: TimeInterval
+    private let latest: TimeInterval
+    private let rest: Double
+    private let turn: TimeInterval
+    private let queue = DispatchQueue(label: "app.versions", qos: .utility, autoreleaseFrequency: .workItem)
+    private var states: [String: State] = [:]
+    private var watched: Set<String> = []
+    private var stream: FSEventStreamRef?
+    /// The last thing macOS reported, so nothing is missed while the stream is opened again.
+    private var last = FSEventStreamEventId(kFSEventStreamEventIdSinceNow)
+    private var problems: [String: String] = [:]
+    /// Folders something happened in since somebody last asked.
+    private var touched: Set<String> = []
+    /// Called after each new version, so the store doesn't grow past its limit until somebody looks.
+    private let tidy: @Sendable (Versions) -> Void
+    /// Called when a project was deleted or lost most of its files.
+    private let onLoss: @Sendable (Rescue) -> Void
+
+    /// `rest` is how many times longer than the last version took it waits before the next, so it never uses more than a twentieth of the time.
+    /// After `turn`, a folder is looked at even though nothing was reported.
+    public init(_ versions: Versions, quiet: TimeInterval = 4, latest: TimeInterval = 30, rest: Double = 20, turn: TimeInterval = 900, tidy: @escaping @Sendable (Versions) -> Void = { _ in }, onLoss: @escaping @Sendable (Rescue) -> Void) {
+        self.versions = versions
+        self.quiet = quiet
+        self.latest = latest
+        self.rest = rest
+        self.turn = turn
+        self.tidy = tidy
+        self.onLoss = onLoss
+    }
+
+    deinit { closeStream() }
+
+    /// Folders that no version could be taken of, and why.
+    public func uncovered() async -> [String: String] {
+        await withCheckedContinuation { c in
+            queue.async { [self] in
+                let isBlind = stream == nil && !states.isEmpty
+                c.resume(returning: isBlind ? states.mapValues { _ in localized("macOS doesn’t say when something changes") } : problems)
+            }
+        }
+    }
+
+    /// The folders something happened in since this was last asked. One that's only watched from now on counts too, because nobody knows about before.
+    public func changes() async -> Set<String> {
+        await withCheckedContinuation { c in
+            queue.async {
+                c.resume(returning: self.touched)
+                self.touched = []
+            }
+        }
+    }
+
+    public func watch(_ targets: [Target]) {
+        queue.async { [self] in
+            let wanted = Dictionary(targets.map { ($0.folder.path, $0) }, uniquingKeysWith: { a, _ in a })
+            for (path, state) in states where wanted[path] == nil {
+                // A folder that's gone isn't found any more. Its last version still has to say so.
+                if FileManager.default.fileExists(atPath: path) { state.next?.cancel(); states[path] = nil } else if state.waitingSince == nil { change(path, after: 0) }
+            }
+            for (path, target) in wanted {
+                if let state = states[path] {
+                    state.target = target
+                } else {
+                    states[path] = State(target)
+                    touched.insert(path)
+                    change(path, after: quiet)
+                }
+            }
+            if watched != Set(states.keys) { openStream() }
+            // macOS says when it has skipped a change. In case it ever forgets to, or can't say anything, the folder that was looked at longest ago gets its turn, and only that one.
+            let idle = states.filter { $0.value.next == nil }.min { $0.value.taken ?? .infinity < $1.value.taken ?? .infinity }
+            if let idle, let taken = idle.value.taken, stream == nil || Uptime.now - taken > turn { change(idle.key, after: quiet) }
+        }
+    }
+
+    public func stop() {
+        queue.sync {
+            closeStream()
+            states.values.forEach { $0.next?.cancel() }
+            states = [:]
+            watched = []
+        }
+    }
+
+    /// Nothing is taken while this runs, so putting files back isn't mistaken for more work.
+    public func pause<T: Sendable>(_ work: @escaping @Sendable (Versions) throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { c in queue.async { c.resume(with: Result { try work(self.versions) }) } }
+    }
+
+    // MARK: Changes
+
+    private func change(_ path: String, after delay: TimeInterval) {
+        guard let state = states[path] else { return }
+        let now = Uptime.now
+        let first = state.waitingSince ?? now
+        state.waitingSince = first
+        // Waits for a quiet moment, but not forever: some tools never stop writing.
+        let slow = ProcessInfo.processInfo.isLowPowerModeEnabled ? 4.0 : 1
+        look(at: path, state, after: max(min(now + delay * slow, first + latest * slow), state.ready) - now)
+    }
+
+    private func look(at path: String, _ state: State, after delay: TimeInterval) {
+        state.next?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.take(path) }
+        state.next = work
+        queue.asyncAfter(deadline: .now() + max(delay, 0), execute: work)
+    }
+
+    private func take(_ path: String) {
+        guard let state = states[path] else { return }
+        state.waitingSince = nil
+        state.next = nil
+        if !FileManager.default.fileExists(atPath: path), let new = whereabouts(state) {
+            try? versions.moved(state.target.folder, to: new)
+            states[path] = nil
+            return
+        }
+        let began = Uptime.now
+        var later: TimeInterval?
+        do {
+            let version = try versions.take(state.target.folder, project: state.target.project, ignored: state.target.ignored)
+            problems[path] = nil
+            later = versions.postponed
+            if let version {
+                try? versions.protectIndex()
+                tidy(versions)
+                if let rescue = try versions.rescues(in: state.target.folder).first(where: { $0.point == version.id }) { onLoss(rescue) }
+            }
+        } catch let problem as Versions.Problem {
+            problems[path] = problem.text
+        } catch {
+            problems[path] = localized("Couldn’t be saved")
+        }
+        // The first one copies everything, so it says nothing about how long the next will take.
+        let now = Uptime.now
+        state.ready = state.taken == nil ? began : now + min((now - began) * rest, 60)
+        state.taken = now
+        // A large file that's written all the time was left out. If it rests from now on, nobody would say so again.
+        if let later { look(at: path, state, after: max(later, state.ready - now)) }
+    }
+
+    /// Where a folder that isn't in its place went, or nil if it was deleted.
+    private func whereabouts(_ state: State) -> URL? {
+        guard state.handle >= 0 else { return nil }
+        var info = stat(), there = stat()
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        guard fstat(state.handle, &info) == 0, info.st_nlink > 0, fcntl(state.handle, F_GETPATH, &buffer) == 0 else { return nil }
+        let path = String(cString: buffer)
+        guard path != state.target.folder.path, !path.contains("/.Trash"), stat(path, &there) == 0, there.st_ino == info.st_ino, there.st_dev == info.st_dev else { return nil }
+        return URL(fileURLWithPath: path)
+    }
+
+    // MARK: Watching
+
+    private func closeStream() {
+        guard let stream else { return }
+        last = FSEventStreamGetLatestEventId(stream)
+        FSEventStreamStop(stream)
+        FSEventStreamInvalidate(stream)
+        FSEventStreamRelease(stream)
+        self.stream = nil
+    }
+
+    private final class Link {
+        weak var keeper: VersionKeeper?
+        init(_ keeper: VersionKeeper) { self.keeper = keeper }
+    }
+
+    private func openStream() {
+        closeStream()
+        watched = Set(states.keys)
+        guard !watched.isEmpty else { return }
+        // Whatever is inside another one is watched along with it. Each folder costs an open file for every step of its path.
+        let outer = watched.filter { path in !watched.contains { path.hasPrefix($0 + "/") } }
+        // The stream keeps the link, not the keeper, so a late message after the end reaches nobody instead of freed memory.
+        let link = Link(self)
+        defer { withExtendedLifetime(link) {} }
+        var context = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(link).toOpaque(),
+                                           retain: { UnsafeRawPointer(Unmanaged<Link>.fromOpaque($0!).retain().toOpaque()) },
+                                           release: { Unmanaged<Link>.fromOpaque($0!).release() }, copyDescription: nil)
+        let flags = FSEventStreamCreateFlags(kFSEventStreamCreateFlagUseCFTypes | kFSEventStreamCreateFlagWatchRoot)
+        if last == FSEventStreamEventId(kFSEventStreamEventIdSinceNow) { last = FSEventsGetCurrentEventId() }
+        stream = FSEventStreamCreate(nil, { _, info, _, paths, flags, _ in
+            guard let info else { return }
+            guard let keeper = Unmanaged<Link>.fromOpaque(info).takeUnretainedValue().keeper else { return }
+            for (i, path) in (unsafeBitCast(paths, to: NSArray.self) as? [String] ?? []).enumerated() {
+                // Only says that everything from before has been told.
+                if flags[i] & FSEventStreamEventFlags(kFSEventStreamEventFlagHistoryDone) == 0 { keeper.changed(path) }
+            }
+        }, &context, Array(outer) as CFArray, last, 1, flags)
+        guard let stream else { watched = []; return }
+        FSEventStreamSetDispatchQueue(stream, queue)
+        if FSEventStreamStart(stream) { return }
+        // The next list of projects is the next try.
+        FSEventStreamInvalidate(stream)
+        FSEventStreamRelease(stream)
+        self.stream = nil
+        watched = []
+    }
+
+    /// `path` is the folder in which something changed.
+    private func changed(_ path: String) {
+        let path = path.hasSuffix("/") ? String(path.dropLast()) : path
+        // When too much happens at once, macOS only says that something changed somewhere below.
+        for below in states.keys where below.hasPrefix(path + "/") { touched.insert(below); change(below, after: quiet) }
+        // The deepest folder that holds it: copies can be inside their project.
+        guard let owner = states.keys.filter({ path == $0 || path.hasPrefix($0 + "/") }).max(by: { $0.count < $1.count }), let state = states[owner] else { return }
+        let inside = path.dropFirst(owner.count + 1)
+        let parts = inside.split(separator: "/").map(String.init)
+        if parts.contains(where: Rebuildable.always.contains) || state.target.ignored.contains(where: { inside == $0 || inside.hasPrefix($0 + "/") }) { return }
+        touched.insert(owner)
+        change(owner, after: quiet)
+    }
+}

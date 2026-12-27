@@ -1,0 +1,62 @@
+---
+order: 3
+date: 2026-12-27
+title: Un agent IA a supprimé mes fichiers : comment les récupérer ?
+heading: Fichiers supprimés par un agent IA : comment les récupérer
+teaser: Six endroits où chercher, dans l’ordre qui sauve le plus de travail.
+description: Claude Code, Codex ou un autre agent a supprimé ou écrasé vos fichiers sur Mac ? Récupérez-les avec /rewind, git, votre éditeur, Time Machine ou la discussion.
+promo: La prochaine fois, revenez en arrière d’un clic
+promotext: {{name}} garde une version de chaque projet après chaque modification, y compris des fichiers que git ne connaît pas. Quand un projet perd des fichiers, il vous prévient aussitôt et peut les remettre en place.
+---
+<div class="answer"><p><strong>D’abord, arrêtez l’agent.</strong> Appuyez sur Échap ou Contrôle-C, et ne le laissez rien réparer pour l’instant. Ne lancez pas non plus <code>git clean</code>, <code>git gc</code> ou <code>git checkout .</code>. Ces commandes suppriment ce que vous allez chercher.</p></div>
+
+<h2>1. Revenez en arrière dans la session</h2>
+<p>Dans Claude Code, tapez <code>/rewind</code> et choisissez le message d’avant l’accident. La commande peut rétablir le code, la conversation, ou les deux. Elle connaît les modifications faites avec les outils d’édition de Claude Code. Les fichiers modifiés seulement par une commande comme <code>rm</code> ou <code>mv</code> ne sont pas suivis : pour ceux-là, passez à l’étape suivante.</p>
+
+<h2>2. Demandez à git</h2>
+<p>Si le fichier faisait partie d’un commit, cette commande le remet dans l’état du dernier commit. Ici, le fichier est src/main.ts :</p>
+<pre><code>git restore --source=HEAD --staged --worktree src/main.ts</code></pre>
+<p>Si des commits ont disparu, par exemple après un hard reset, git sait encore où vous étiez :</p>
+<pre><code>git reflog</code></pre>
+<p>Trouvez la ligne d’avant l’accident et donnez un nom à cet état. Si c’est la deuxième ligne, il s’agit de <code>HEAD@{1}</code> :</p>
+<pre><code>git branch rescue HEAD@{1}</code></pre>
+<p>Par défaut, git garde cette liste pendant 90 jours, et pendant 30 jours pour les commits auxquels aucune branche ne mène.</p>
+<p>Si vous aviez ajouté le fichier avec <code>git add</code> sans jamais faire de commit, son contenu est toujours là, mais sans nom :</p>
+<pre><code>git fsck --lost-found
+ls -lt .git/lost-found/other</code></pre>
+<p>Pour un stash supprimé, le manuel de git donne lui-même cette commande. Elle liste les stashs auxquels plus rien ne mène :</p>
+<pre><code>git fsck --unreachable | grep commit | cut -d' ' -f3 | xargs git log --merges --no-walk --grep=WIP --oneline</code></pre>
+<p>Chaque ligne commence par un code court. Si le bon est <code>4399600</code>, ces commandes le remettent dans la liste et l’appliquent :</p>
+<pre><code>git stash store 4399600
+git stash pop</code></pre>
+
+<h2>3. Demandez à votre éditeur</h2>
+<p>VS Code et les éditeurs qui en dérivent gardent un historique des fichiers que vous y avez enregistrés. Ouvrez la palette de commandes et choisissez « Local History: Find Entry to Restore ». Vous y trouverez aussi les fichiers qui n’existent plus.</p>
+
+<h2>4. Cherchez dans la discussion</h2>
+<p>Claude Code lit un fichier avant de le modifier, et ce qu’il a lu reste dans la discussion. Les discussions sont gardées sur votre Mac. Cette commande trouve toutes celles qui contiennent ce nom de fichier :</p>
+<pre><code>grep -l "main.ts" ~/.claude/projects/*/*.jsonl</code></pre>
+<p>Ouvrez ensuite une nouvelle session et demandez-lui de retrouver dans la discussion le dernier contenu complet de ce fichier. Les discussions sont gardées 30 jours, sauf si vous changez ce délai.</p>
+
+<h2>5. Time Machine</h2>
+<p>Ouvrez le dossier dans le Finder et lancez Time Machine. En plus du disque de sauvegarde, il garde des instantanés sur le Mac lui-même : environ un par heure, chacun pendant 24 heures. Il peut donc aider même si vous n’avez pas le disque avec vous.</p>
+<pre><code>tmutil listlocalsnapshots /</code></pre>
+<p>Si rien ne s’affiche, il n’y a pas d’instantané.</p>
+
+<h2>6. La corbeille, mais seulement parfois</h2>
+<p>Les fichiers supprimés avec <code>rm</code> ne passent jamais par la corbeille. Mais un coup d’œil ne coûte rien : certains outils, eux, y déplacent les fichiers.</p>
+
+<h2>Pour que cela n’arrive plus</h2>
+<ul>
+<li>Faites un commit avant de laisser un agent se lancer dans quelque chose de gros.</li>
+<li>Faites souvent un push. Un commit qui n’existe que sur votre Mac disparaît avec lui.</li>
+<li>Donnez à chaque agent sa propre copie du projet : c’est ce que fait <code>claude --worktree</code>.</li>
+<li>Pensez à ce que git ne garde pas : les fichiers <code>.env</code>, les bases de données locales, tout ce qui est dans <code>.gitignore</code>.</li>
+</ul>
+
+<h2>Sources</h2>
+<ul>
+<li><a href="https://code.claude.com/docs/en/checkpointing">Claude Code : checkpointing</a> et <a href="https://code.claude.com/docs/en/sessions">sessions</a></li>
+<li><a href="https://git-scm.com/docs/git-reflog">Git : reflog</a>, <a href="https://git-scm.com/docs/git-fsck">fsck</a> et <a href="https://git-scm.com/docs/git-stash">stash</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple : à propos des instantanés locaux Time Machine</a></li>
+</ul>

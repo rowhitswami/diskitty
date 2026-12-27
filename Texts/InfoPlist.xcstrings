@@ -1,0 +1,377 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSDocumentsFolderUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your projects are often kept here. {{name}} checks which ones aren’t backed up, and keeps versions of them on this Mac."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier liegen oft deine Projekte. {{name}} prüft, welche davon nicht gesichert sind, und bewahrt Versionen von ihnen auf diesem Mac auf."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus proyectos suelen estar aquí. {{name}} revisa cuáles no tienen copia de seguridad y guarda versiones de ellos en tu Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos projets sont souvent rangés ici. {{name}} repère ceux qui ne sont pas sauvegardés et garde des versions de vos projets sur ce Mac."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muitos projetos ficam aqui. O {{name}} verifica quais estão sem backup e guarda versões deles neste Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクトは、ここに置かれていることがよくあります。{{name}}は、バックアップされていないプロジェクトがないかを調べ、プロジェクトのバージョンをこのMacに保存します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트를 여기에 두는 경우가 많아요. {{name}}가 백업되지 않은 프로젝트를 확인하고, 프로젝트의 버전을 이 Mac에 저장해요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的项目常放在这里。{{name}} 会检查哪些项目还没备份，并在这台 Mac 上保存它们的历史版本。"
+          }
+        }
+      }
+    },
+    "NSDesktopFolderUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your projects are often kept here. {{name}} checks which ones aren’t backed up, and keeps versions of them on this Mac."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier liegen oft deine Projekte. {{name}} prüft, welche davon nicht gesichert sind, und bewahrt Versionen von ihnen auf diesem Mac auf."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus proyectos suelen estar aquí. {{name}} revisa cuáles no tienen copia de seguridad y guarda versiones de ellos en tu Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos projets sont souvent rangés ici. {{name}} repère ceux qui ne sont pas sauvegardés et garde des versions de vos projets sur ce Mac."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muitos projetos ficam aqui. O {{name}} verifica quais estão sem backup e guarda versões deles neste Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクトは、ここに置かれていることがよくあります。{{name}}は、バックアップされていないプロジェクトがないかを調べ、プロジェクトのバージョンをこのMacに保存します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트를 여기에 두는 경우가 많아요. {{name}}가 백업되지 않은 프로젝트를 확인하고, 프로젝트의 버전을 이 Mac에 저장해요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的项目常放在这里。{{name}} 会检查哪些项目还没备份，并在这台 Mac 上保存它们的历史版本。"
+          }
+        }
+      }
+    },
+    "NSRemovableVolumesUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} keeps your backups on this disk when you choose it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} legt deine Backups auf dieser Festplatte ab, wenn du sie auswählst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} guarda tus copias de seguridad en este disco si lo eliges para eso."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} garde vos sauvegardes sur ce disque si vous le choisissez."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O {{name}} guarda seus backups neste disco quando você o escolhe."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このディスクをバックアップ先に選ぶと、{{name}}がここにバックアップを保存します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 디스크를 백업 위치로 선택하면 {{name}}가 여기에 백업을 보관해요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果你选择这块磁盘，{{name}} 会把备份存在上面。"
+          }
+        }
+      }
+    },
+    "NSNetworkVolumesUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} keeps your backups there when you choose it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} legt deine Backups dort ab, wenn du diesen Ort auswählst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} guarda ahí tus copias de seguridad si eliges ese lugar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} y garde vos sauvegardes si vous choisissez cet emplacement."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O {{name}} guarda seus backups lá quando você escolhe esse lugar."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここをバックアップ先に選ぶと、{{name}}がバックアップを保存します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이곳을 백업 위치로 선택하면 {{name}}가 여기에 백업을 보관해요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果你选择这个位置，{{name}} 会把备份存在那里。"
+          }
+        }
+      }
+    },
+    "NSFileProviderDomainUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} keeps your backups there when you choose it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} legt deine Backups dort ab, wenn du diesen Ort auswählst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} guarda ahí tus copias de seguridad si eliges ese lugar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} y garde vos sauvegardes si vous choisissez cet emplacement."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O {{name}} guarda seus backups lá quando você escolhe esse lugar."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここをバックアップ先に選ぶと、{{name}}がバックアップを保存します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이곳을 백업 위치로 선택하면 {{name}}가 여기에 백업을 보관해요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果你选择这个位置，{{name}} 会把备份存在那里。"
+          }
+        }
+      }
+    },
+    "NSAppleEventsUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} asks your terminal which tab an agent is in, to open the right one."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} fragt dein Terminal, in welchem Tab ein Agent läuft, um den richtigen zu öffnen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} pregunta a tu terminal en qué pestaña está un agente, para abrir la correcta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} demande à votre terminal dans quel onglet se trouve un agent, pour ouvrir le bon."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O {{name}} pergunta ao seu terminal em qual aba um agente está, para abrir a aba certa."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェントがどのタブで動いているかをターミナルに問い合わせて、そのタブを開きます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "에이전트가 있는 탭을 바로 열 수 있도록 {{name}}가 어느 탭인지 터미널에 물어봐요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} 会询问你的终端，智能体在哪个标签页里，这样才能打开正确的那一个。"
+          }
+        }
+      }
+    },
+    "{{name}} backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} backup"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}}-Backup"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia de seguridad de {{name}}"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauvegarde {{name}}"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup do {{name}}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}}バックアップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} 백업"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{{name}} 备份"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

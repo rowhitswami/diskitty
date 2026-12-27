@@ -1,0 +1,36 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'website/src/pages/**', 'website/public/**']
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: ${{ matrix.chip }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { chip: Apple silicon, mac: macos-26 }
+          - { chip: Intel, mac: macos-26-intel }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/test.sh
+      # The same three lines people use to get the app, with nothing but the command line tools.
+      - name: Build the app without Xcode
+        run: scripts/build.sh
+        env:
+          DEVELOPER_DIR: /Library/Developer/CommandLineTools
+      - name: Look at what was built
+        run: |
+          app=dist/Fullpurr.app
+          lipo -archs "$app/Contents/MacOS/Fullpurr"
+          ls "$app/Contents/Resources"
+          codesign --verify --strict --verbose=2 "$app"

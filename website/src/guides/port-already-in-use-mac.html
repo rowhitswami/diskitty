@@ -1,0 +1,37 @@
+---
+order: 2
+date: 2026-12-27
+title: Port 3000 is already in use. How do I free it on a Mac?
+heading: Port already in use on a Mac: find and stop it
+teaser: Two commands: one shows the program that holds the port, one stops it.
+description: Find out which program uses port 3000, 5173 or 8080 on your Mac, which project it belongs to, and stop it safely. Also why port 5000 is always taken.
+promo: Every port, with its project
+promotext: {{name}} shows the ports of every dev server next to the agent or project it belongs to. Click a port to open it in the browser, or stop the server.
+---
+<div class="answer"><p><strong>The short answer:</strong> this shows who uses port 3000.</p>
+<pre><code>lsof -nP -iTCP:3000 -sTCP:LISTEN</code></pre>
+<p>And this stops it.</p>
+<pre><code>kill $(lsof -tiTCP:3000 -sTCP:LISTEN)</code></pre></div>
+
+<h2>1. See which program it is</h2>
+<p>The first command prints a line with the program’s name and, under PID, its number. Often the name is only “node” or “python3”. To see the whole command and how long it has been running, use the number, here 12345:</p>
+<pre><code>ps -o etime=,command= -p 12345</code></pre>
+
+<h2>2. See which project it belongs to</h2>
+<p>This prints the folder the program was started in:</p>
+<pre><code>lsof -a -p 12345 -d cwd -Fn | tail -1 | cut -c2-</code></pre>
+<p>Worth the extra step: with several agents at work, the server on port 3000 may be the one another agent is testing right now.</p>
+
+<h2>3. Stop it</h2>
+<pre><code>kill 12345</code></pre>
+<p>This asks the program to quit. If the port is still taken after a few seconds, force it with <code>kill -9 12345</code>. A dev server has nothing to lose that way. A database might, so stop those the way you started them.</p>
+
+<h2>4. See all ports at once</h2>
+<pre><code>lsof -nP -iTCP -sTCP:LISTEN</code></pre>
+
+<h2>Port 5000 and 7000 are always taken</h2>
+<p>If the name is “ControlCe”, short for ControlCenter, it’s macOS itself. It receives AirPlay on those two ports. Use another port for your project, or turn the receiver off in System Settings, under General, AirDrop &amp; Continuity, AirPlay Receiver. Older versions of macOS call that page AirDrop &amp; Handoff.</p>
+
+<h2>Why this happens more often with AI agents</h2>
+<p>Agents start dev servers in the background to look at their own work. When the session ends, the server can stay behind and hold its port. The next agent then takes 3001, the one after that 3002, and after a week you have a handful of servers nobody looks at, each with a few hundred megabytes of memory.</p>
+<p>Two habits help: tell your agent to stop the servers it started when it’s done, and look at the list above once in a while.</p>

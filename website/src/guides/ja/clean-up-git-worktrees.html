@@ -1,0 +1,48 @@
+---
+order: 6
+date: 2026-12-27
+title: エージェントが残したgit worktreeは、どう片付ければいい?
+heading: Claude Codeのgit worktreeを削除する方法
+teaser: 先に3つのことを確認してから削除します。ブランチとコミットは残ります。
+description: .claude/worktreesにたまるプロジェクトのコピーを片付ける方法。一覧の出し方、未コミットの作業の確認、安全な削除、.envの扱いを説明します。
+promo: 使い終えたコピーを安全に保管
+promotext: {{name}}は、エージェントが使い終えた作業用コピーを見つけます。未保存の作業があるコピーには触れません。.envなどの非公開ファイルは保管し、30日間は、コピー全体を元に戻せます。
+---
+<div class="answer"><p><strong>結論:</strong> プロジェクトのフォルダでworktreeの一覧を表示し、不要なものを削除します。コミットしていない作業が残っていれば、gitは削除を拒否します。</p>
+<pre><code>git worktree list
+git worktree remove .claude/worktrees/new-theme</code></pre></div>
+
+<h2>worktreeとは</h2>
+<p>worktree（ワークツリー）は、同じプロジェクトの2つ目のフォルダで、別のブランチを開いたものです。これを使うと、複数のエージェントが互いに邪魔をせずに作業できます。<code>claude --worktree</code>で起動すると、Claude Codeはプロジェクト内の<code>.claude/worktrees</code>にworktreeを作ります。それぞれが専用の<code>node_modules</code>やビルドファイルを持つことがあり、これが容量を取ります。</p>
+
+<h2>削除する前に確認すること</h2>
+<p><strong>1. コミットしていないファイル。</strong>次のコマンドで、変更したファイルと新しいファイル、さらにgitが無視しているファイルが一覧になります。</p>
+<pre><code>git -C .claude/worktrees/new-theme status --short --ignored</code></pre>
+<p><code>!!</code>の付いた行は、無視されているファイルです。その中に<code>.env</code>やローカルのデータベースがないか確認してください。gitはこれらを未コミットの作業とはみなさないので、警告は出ません。</p>
+<p><strong>2. ここにしかないコミット。</strong>次のコマンドで、オンラインのどこにもないコミットが一覧になります。</p>
+<pre><code>git log --branches --not --remotes --oneline</code></pre>
+<p>worktreeを削除してもブランチは残るので、これらのコミットもプロジェクトに残ります。ただし、このMacにしかないことに変わりはありません。</p>
+<p><strong>3. まだ作業中のエージェント。</strong>次のコマンドで、そのフォルダで動いているプログラムが一覧になります。何も表示されなければ、使っているものはありません。</p>
+<pre><code>lsof -d cwd | grep new-theme</code></pre>
+
+<h2>削除する</h2>
+<pre><code>git worktree remove .claude/worktrees/new-theme</code></pre>
+<p>変更したファイルや新しいファイルがあると、gitは削除を拒否します。<code>--force</code>を付けると、それらのファイルごとworktreeが削除され、元には戻せません。</p>
+<p>フォルダをすでに手動で削除した場合は、次のコマンドでgitの登録も消せます。</p>
+<pre><code>git worktree prune</code></pre>
+<p>ブランチはまだ残っています。作業がマージ済みなら、ブランチも削除します。Claude Codeが作るブランチの名前には、先頭に「worktree-」が付きます。</p>
+<pre><code>git branch -d worktree-new-theme</code></pre>
+
+<h2>Claude Codeが自動で削除する場合</h2>
+<ul>
+<li>セッションを終えたとき、worktreeに変更がなければ、Claude Codeが自動で削除します。名前を付けたセッションでは、先に確認があります。</li>
+<li>作業が残っていれば、残すか削除するかを聞かれます。<code>.env</code>など、無視されているファイルは作業とみなされません。</li>
+<li><code>claude -p</code>を使って対話なしで実行した場合は、自動では削除されません。</li>
+</ul>
+<p>新しいworktreeに毎回<code>.env</code>をコピーするには、プロジェクトに<code>.worktreeinclude</code>というファイルを追加します。書き方は<code>.gitignore</code>と同じで、1行に1つずつ名前を書きます。</p>
+
+<h2>出典</h2>
+<ul>
+<li><a href="https://git-scm.com/docs/git-worktree">Git: worktree</a></li>
+<li><a href="https://code.claude.com/docs/en/worktrees">Claude Code: worktree</a></li>
+</ul>

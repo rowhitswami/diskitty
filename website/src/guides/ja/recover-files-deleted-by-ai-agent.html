@@ -1,0 +1,62 @@
+---
+order: 3
+date: 2026-12-27
+title: AIエージェントが消したファイルを元に戻すには?
+heading: AIエージェントに消されたファイルを復元する方法
+teaser: 探す場所は6つあります。作業を多く取り戻せる順に説明します。
+description: Claude CodeやCodexなどに削除・上書きされたファイルを、/rewind、git、エディタ、Time Machine、チャットから元に戻す方法。
+promo: 次からはワンクリックで元に戻せる
+promotext: {{name}}は、変更のたびに各プロジェクトのバージョンを保存します。gitに入っていないファイルも対象です。プロジェクトからファイルがなくなると、すぐに通知が届き、元に戻せます。
+---
+<div class="answer"><p><strong>まず、エージェントを止めてください。</strong>EscキーかControl-Cを押し、まだ何も修復させないでください。<code>git clean</code>、<code>git gc</code>、<code>git checkout .</code>も実行しないでください。これから探すものが消えてしまいます。</p></div>
+
+<h2>1. セッションを巻き戻す</h2>
+<p>Claude Codeで<code>/rewind</code>と入力し、問題が起きる前のメッセージを選びます。コードと会話のどちらか、または両方を戻せます。戻せるのは、Claude Codeの編集ツールで行った変更です。<code>rm</code>や<code>mv</code>などのコマンドだけで変更されたファイルは記録されていないので、次の手順に進んでください。</p>
+
+<h2>2. gitで探す</h2>
+<p>ファイルをコミットしてあれば、次のコマンドで最後のコミットの状態に戻せます。ここではsrc/main.tsの例です。</p>
+<pre><code>git restore --source=HEAD --staged --worktree src/main.ts</code></pre>
+<p>ハードリセットなどでコミットが消えた場合も、gitはそれまでの位置を覚えています。</p>
+<pre><code>git reflog</code></pre>
+<p>問題が起きる前の行を探し、その状態に名前を付けます。2行目なら<code>HEAD@{1}</code>です。</p>
+<pre><code>git branch rescue HEAD@{1}</code></pre>
+<p>初期設定では、この一覧は90日間残ります。どのブランチからもたどれないコミットは30日間です。</p>
+<p><code>git add</code>で追加したもののコミットしていなかったファイルも、名前がなくなっただけで、中身はまだ残っています。</p>
+<pre><code>git fsck --lost-found
+ls -lt .git/lost-found/other</code></pre>
+<p>スタッシュを削除してしまったときのために、gitのマニュアルには次のコマンドが載っています。どこからもたどれなくなったスタッシュが一覧になります。</p>
+<pre><code>git fsck --unreachable | grep commit | cut -d' ' -f3 | xargs git log --merges --no-walk --grep=WIP --oneline</code></pre>
+<p>各行は短いコードで始まります。目的のものが<code>4399600</code>なら、次のコマンドで一覧に戻して適用します。</p>
+<pre><code>git stash store 4399600
+git stash pop</code></pre>
+
+<h2>3. エディタで探す</h2>
+<p>VS Codeと、VS Codeをもとにしたエディタは、そこで保存したファイルの履歴を残しています。コマンドパレットを開き、「Local History: Find Entry to Restore」を選びます。すでになくなったファイルも見つかります。</p>
+
+<h2>4. チャットを調べる</h2>
+<p>Claude Codeは、変更する前にファイルを読みます。読んだ内容はチャットに残り、チャットはMacに保存されています。次のコマンドで、そのファイル名が出てくるチャットをすべて探せます。</p>
+<pre><code>grep -l "main.ts" ~/.claude/projects/*/*.jsonl</code></pre>
+<p>見つかったら、新しいセッションを開き、そのチャットからファイル全体の最後の内容を探すように頼みます。チャットは、設定を変えていなければ30日間残ります。</p>
+
+<h2>5. Time Machine</h2>
+<p>Finderでフォルダを開き、Time Machineを起動します。Time Machineは、バックアップディスクのほかに、Mac本体にもスナップショットを残します。約1時間ごとに作られ、それぞれ24時間残ります。そのため、ディスクが手元になくても戻せることがあります。</p>
+<pre><code>tmutil listlocalsnapshots /</code></pre>
+<p>何も表示されなければ、スナップショットはありません。</p>
+
+<h2>6. 念のためゴミ箱も確認する</h2>
+<p><code>rm</code>で削除したファイルは、ゴミ箱には入りません。ただし、ファイルをゴミ箱に移すツールもあるので、見ておいて損はありません。</p>
+
+<h2>繰り返さないために</h2>
+<ul>
+<li>エージェントに大きな作業を任せる前に、コミットします。</li>
+<li>こまめにプッシュします。Macにしかないコミットは、Macと一緒に失われます。</li>
+<li>エージェントごとに、プロジェクトの作業用コピーを用意します。<code>claude --worktree</code>で作れます。</li>
+<li>gitに保存されないものを覚えておきます。<code>.env</code>ファイル、ローカルのデータベース、<code>.gitignore</code>に書いたものすべてです。</li>
+</ul>
+
+<h2>出典</h2>
+<ul>
+<li><a href="https://code.claude.com/docs/en/checkpointing">Claude Code: チェックポイント</a>、<a href="https://code.claude.com/docs/en/sessions">セッション</a></li>
+<li><a href="https://git-scm.com/docs/git-reflog">Git: reflog</a>、<a href="https://git-scm.com/docs/git-fsck">fsck</a>、<a href="https://git-scm.com/docs/git-stash">stash</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple: Time Machineのローカルスナップショットについて</a></li>
+</ul>

@@ -1,0 +1,37 @@
+---
+order: 2
+date: 2026-12-27
+title: El puerto 3000 ya está en uso. ¿Cómo lo libero en Mac?
+heading: Puerto en uso en Mac: encuentra el programa y detenlo
+teaser: Dos comandos: uno muestra el programa que ocupa el puerto y el otro lo detiene.
+description: Averigua qué programa usa el puerto 3000, 5173 u 8080 en tu Mac y de qué proyecto es, y detenlo sin riesgo. También, por qué el 5000 siempre está ocupado.
+promo: Cada puerto, con su proyecto
+promotext: {{name}} muestra los puertos de cada servidor de desarrollo junto al agente o al proyecto al que pertenece. Haz clic en un puerto para abrirlo en el navegador, o detén el servidor.
+---
+<div class="answer"><p><strong>Respuesta corta:</strong> esto muestra quién usa el puerto 3000.</p>
+<pre><code>lsof -nP -iTCP:3000 -sTCP:LISTEN</code></pre>
+<p>Y esto lo detiene.</p>
+<pre><code>kill $(lsof -tiTCP:3000 -sTCP:LISTEN)</code></pre></div>
+
+<h2>1. Mira qué programa es</h2>
+<p>El primer comando muestra una línea con el nombre del programa y, bajo PID, su número. Muchas veces el nombre es solo “node” o “python3”. Para ver el comando completo y cuánto tiempo lleva activo, usa el número, aquí 12345:</p>
+<pre><code>ps -o etime=,command= -p 12345</code></pre>
+
+<h2>2. Mira de qué proyecto es</h2>
+<p>Esto muestra la carpeta en la que se inició el programa:</p>
+<pre><code>lsof -a -p 12345 -d cwd -Fn | tail -1 | cut -c2-</code></pre>
+<p>Este paso vale la pena: si trabajan varios agentes, el servidor del puerto 3000 puede ser el que otro agente está probando en este momento.</p>
+
+<h2>3. Detenlo</h2>
+<pre><code>kill 12345</code></pre>
+<p>Esto le pide al programa que se cierre. Si el puerto sigue ocupado después de unos segundos, oblígalo con <code>kill -9 12345</code>. Un servidor de desarrollo no tiene nada que perder. Una base de datos quizá sí, así que detenla de la misma forma en que la iniciaste.</p>
+
+<h2>4. Mira todos los puertos a la vez</h2>
+<pre><code>lsof -nP -iTCP -sTCP:LISTEN</code></pre>
+
+<h2>Los puertos 5000 y 7000 siempre están ocupados</h2>
+<p>Si el nombre es “ControlCe”, abreviatura de ControlCenter, se trata del propio macOS, que recibe AirPlay en esos dos puertos. Usa otro puerto para tu proyecto o desactiva el receptor en Ajustes del Sistema &gt; General &gt; AirDrop y Continuidad &gt; Receptor AirPlay. En versiones anteriores de macOS, esa página se llama AirDrop y Handoff.</p>
+
+<h2>Por qué pasa más con agentes de IA</h2>
+<p>Los agentes inician servidores de desarrollo en segundo plano para revisar su propio trabajo. Cuando termina la sesión, el servidor puede quedarse activo y seguir ocupando su puerto. El siguiente agente usa entonces el 3001, el que viene después el 3002, y al cabo de una semana tienes un puñado de servidores que nadie mira, cada uno con unos cientos de megabytes de memoria.</p>
+<p>Ayudan dos costumbres: pídele a tu agente que al terminar detenga los servidores que inició, y mira de vez en cuando la lista de arriba.</p>

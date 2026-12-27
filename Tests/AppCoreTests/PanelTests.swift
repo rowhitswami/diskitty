@@ -1,0 +1,255 @@
+import AppKit
+import Foundation
+import Testing
+@testable import AppCore
+@testable import MenuApp
+
+/// What the user picks for the menu bar, and which page the panel opens on.
+@MainActor @Suite final class PanelTests {
+    /// Sample readings that a test can change while the model runs.
+    final class Mac: @unchecked Sendable {
+        var free: Int64 = 118_000_000_000
+        var memory = MemorySnapshot(total: 16 << 30, used: 13_200_000_000, swap: 2 << 30, pressure: .normal)
+        var processor = ProcessorSnapshot(share: 0.71, cores: 10)
+        var agents: [AgentSession] = []
+        var leftovers: [Program] = []
+        var list = ProjectList()
+    }
+
+    /// With a whole path as its name, macOS keeps the settings there and not in the Preferences folder of whoever runs the tests.
+    let home: FakeHome
+    let store: UserDefaults
+    let mac = Mac()
+
+    init() throws {
+        home = try FakeHome()
+        store = UserDefaults(suiteName: home.url.path + "/settings")!
+    }
+
+    func model(hasStarted: Bool = true) -> AppModel {
+        store.set(hasStarted, forKey: "hasStarted")
+        let mac = mac
+        return AppModel(preferences: Preferences(store: store), services: Services(
+            space: { DiskSpace(total: 494_000_000_000, free: mac.free) }, memory: { mac.memory }, processor: { mac.processor }, load: { 1 },
+            apps: { [] }, quit: { _ in true }, agents: { AgentScan(sessions: mac.agents, leftovers: mac.leftovers, foldersInUse: []) }, show: { _ in },
+            projects: { _ in mac.list }, detail: { _ in ProjectDetail() }, dismiss: { _ in }, code: { nil }, opens: { _ in true },
+            scan: { _, _ in [] }, upkeep: { _ in }, versionSize: { 0 }, deleteVersions: {}, perform: { _, _, _, _ in [] }), store: store)
+    }
+
+    func agent(_ state: AgentSession.State, _ name: String = "blog") -> AgentSession {
+        AgentSession(id: name, agent: "Claude Code", folder: URL(fileURLWithPath: "/Users/sam/Documents/" + name), name: name, state: state, since: .now, pid: 1)
+    }
+
+    // MARK: Choices
+
+    @Test func startsWithMemoryAndRemembersEveryChoice() {
+        let first = Preferences(store: store)
+        #expect(first.menuBarIcon == .memory && first.menuBarNumbers == [.memory] && !first.menuBarStacked)
+        first.use(.pulse)
+        first.toggle(.memory)
+        first.toggle(.agents)
+        first.toggle(.disk)
+        first.menuBarStacked = true
+        let next = Preferences(store: store)
+        #expect(next.menuBarIcon == .pulse && next.menuBarNumbers == [.agents, .disk] && next.menuBarStacked)
+    }
+
+    @Test(arguments: [("swap", [MenuBarLook.Number.swap]), ("memory", [.memory]), ("icon", [])])
+    func keepsWhatWasChosenBeforeThereWasMoreToChoose(old: String, numbers: [MenuBarLook.Number]) {
+        store.set(old, forKey: "menuBar")
+        #expect(Preferences(store: store).menuBarNumbers == Set(numbers))
+        #expect(Preferences(store: store).menuBarIcon == .memory)
+    }
+
+    @Test func takesOnlyKeysThatDontGetInTheWayOfTyping() {
+        #expect(Shortcut(key: 3, characters: "f", flags: []) == nil && Shortcut(key: 3, characters: "F", flags: .shift) == nil)
+        let keys = Shortcut(key: 49, characters: " ", flags: [.option, .control, .capsLock])
+        #expect(keys?.title == "⌃⌥Space")
+        #expect(Shortcut(key: 3, characters: "f", flags: [.command, .shift])?.title == "⇧⌘F")
+        let first = Preferences(store: store)
+        #expect(first.shortcut == nil)
+        first.shortcut = keys
+        #expect(Preferences(store: store).shortcut == keys)
+        first.shortcut = nil
+        #expect(Preferences(store: store).shortcut == nil)
+    }
+
+    @Test func aMessageLeadsToItsAgent() async {
+        let model = model()
+        var asking = agent(.asking)
+        #expect(await model.show(agent: "blog") == false)
+        mac.agents = [asking]
+        // Nothing to bring to the front, so the list is shown instead.
+        #expect(await model.show(agent: "blog") == false)
+        asking = AgentSession(id: "blog", agent: "Codex", folder: asking.folder, name: "blog", state: .asking, since: .now, pid: 1, place: AgentPlace(app: "/Applications/iTerm.app"))
+        mac.agents = [asking]
+        #expect(await model.show(agent: "blog"))
+        #expect(await model.show(agent: "other") == false)
+    }
+
+    @Test func tellsAboutAgentsAndTakesItBack() async {
+        final class Log { var sent: [Message] = [], withdrawn: [String] = [] }
+        let model = model(), log = Log()
+        let watcher = Watcher(model: model, store: store) { log.sent.append($0) } withdraw: { log.withdrawn.append($0) }
+        func be(_ state: AgentSession.State, _ ago: Double, asks: String? = nil) async {
+            mac.agents = [AgentSession(id: "1", agent: "Codex", folder: URL(fileURLWithPath: "/x"), name: "Blog", task: "Dark theme", state: state, since: .now - ago, question: asks, pid: 1, place: AgentPlace(app: "/Applications/iTerm.app"))]
+            await watcher.checkAgents()
+        }
+        watcher.appInFront = { "/Applications/Safari.app" }
+        await be(.working, 90)
+        await be(.asking, 20, asks: "Which blue?")
+        #expect(log.sent == [Message(notice: .question, title: "Blog needs an answer", body: "Which blue?", agent: "1")] && log.withdrawn.isEmpty)
+        await be(.working, 90)
+        #expect(log.withdrawn == [log.sent[0].id])
+        await be(.idle, 1)
+        #expect(log.sent.last == Message(notice: .finished, title: "Blog is done", body: "Dark theme", agent: "1"))
+        // In front of the user's eyes, nobody has to say it.
+        watcher.appInFront = { "/Applications/iTerm.app" }
+        await be(.working, 90)
+        await be(.idle, 1)
+        #expect(log.sent.count == 2)
+    }
+
+    @Test func somethingToClickAlwaysStays() {
+        let preferences = Preferences(store: store)
+        preferences.use(.none)
+        #expect(preferences.menuBarIcon == .none)
+        // The last number goes, so the icon comes back.
+        preferences.toggle(.memory)
+        #expect(preferences.menuBarIcon == .memory && preferences.menuBarNumbers.isEmpty)
+        #expect(!preferences.canUse(.none))
+        preferences.use(.none)
+        #expect(preferences.menuBarIcon == .memory)
+
+        // Not even when the settings on the disk say something else.
+        store.set("none", forKey: "menuBarIcon")
+        store.set(["nonsense"], forKey: "menuBarNumbers")
+        let look = MenuBarLook(model())
+        #expect(look.icon == .memory && look.entries.isEmpty && look.image().size.width >= 16)
+    }
+
+    // MARK: The picture
+
+    @Test func showsTheChosenNumbersInAFixedOrder() {
+        mac.agents = [agent(.working)]
+        let model = model()
+        for number in [MenuBarLook.Number.disk, .processor, .swap] { model.preferences.toggle(number) }
+        let look = MenuBarLook(model)
+        #expect(look.entries.map(\.number) == [.memory, .swap, .processor, .disk])
+        #expect(look.entries.map(\.text) == [formatMemory(13_200_000_000), "2 GB", "71%", "118 GB"])
+        #expect(look.words == "\(Product.name), Memory \(formatMemory(13_200_000_000)), Swap 2 GB, Processor 71%, Disk 118 GB")
+    }
+
+    @Test func everyIconDrawsAndLooksDifferent() {
+        let model = model()
+        var seen: Set<Data> = []
+        for icon in MenuBarLook.Icon.allCases where icon != .none {
+            let image = MenuBarLook.sample(icon, model).image()
+            #expect(image.isTemplate && image.size.height == 22 && (14...26).contains(image.size.width), "\(icon) is \(image.size)")
+            seen.insert(image.tiffRepresentation ?? Data())
+        }
+        #expect(seen.count == MenuBarLook.Icon.allCases.count - 1)
+    }
+
+    @Test func twoLinesTakeLessRoomAndADotIsAdded() {
+        let model = model()
+        for number in MenuBarLook.Number.allCases where number != .memory { model.preferences.toggle(number) }
+        var look = MenuBarLook(model)
+        let long = look.image().size.width
+        look.isStacked = true
+        #expect(look.image().size.width < long * 0.7)
+        for icon in MenuBarLook.Icon.allCases {
+            var calm = look, asking = look
+            calm.icon = icon
+            asking.icon = icon
+            asking.alert = true
+            #expect(calm.image().tiffRepresentation != asking.image().tiffRepresentation, "\(icon) shows no dot")
+        }
+    }
+
+    @Test func theMenuOffersTheSameChoices() {
+        let model = model(), target = NSObject()
+        let menu = MenuBar.menu(model, target: target, #selector(NSObject.isEqual(_:)), #selector(NSObject.isEqual(_:)), #selector(NSObject.isEqual(_:)))
+        #expect(menu.items.filter { $0.state == .on }.map(\.title) == ["Memory", "Memory"])
+        #expect(menu.items.map(\.title) == ["Icon"] + MenuBarLook.Icon.allCases.map(\.name) + ["Numbers"] + MenuBarLook.Number.allCases.map(\.name) + ["In Two Lines"])
+        // With one number there's nothing to put in two lines.
+        #expect(menu.items.last?.action == nil)
+    }
+
+    // MARK: Pages
+
+    @Test func opensWhereSomethingIsUrgentAndElseWhereItWas() async {
+        let model = model()
+        await model.opened()
+        #expect(model.page == .agents && model.needs.isEmpty && !MenuBarLook(model).alert)
+        model.go(.disk)
+        await model.opened()
+        #expect(model.page == .disk)
+
+        mac.agents = [agent(.asking)]
+        await model.refreshAgents()
+        #expect(MenuBarLook(model).alert)
+        await model.opened()
+        #expect(model.page == .agents && model.level(of: .agents) == .watch && model.level(of: .disk) == .ok)
+
+        // A full disk comes after a question, but is still said.
+        mac.free = 5_000_000_000
+        mac.agents = []
+        await model.refreshAgents()
+        await model.opened()
+        #expect(model.needs.map(\.kind) == [.disk] && model.level(of: .disk) == .act)
+        await model.opened()
+        #expect(model.page == .disk)
+    }
+
+    @Test func aQuestionLeadsBackToWhereItWasAsked() async {
+        mac.agents = [agent(.idle)]
+        let model = model()
+        await model.opened()
+        model.go(.processor)
+        model.reviewClose(mac.agents)
+        #expect(model.page == .plan && model.shownPage == .processor)
+        model.leavePlan()
+        #expect(model.page == .processor && model.topic == .processor)
+    }
+
+    @Test func aLongJobIsOnlyStoppedByHand() async {
+        func program(_ pid: pid_t, _ name: String, isOnPurpose: Bool = false, mayBeAtAJob: Bool = true) -> Program {
+            var p = Proc(pid: pid, parent: 1, started: .now - 9 * 3600, path: "/node")
+            p.load = 2
+            return Program(processes: [p], name: name, project: "blog", ports: [], mayBeAtAJob: mayBeAtAJob, isOnPurpose: isOnPurpose)
+        }
+        let model = model()
+        mac.leftovers = [program(8, "train.py", isOnPurpose: true)]
+        await model.refreshAgents()
+        #expect(model.needs.allSatisfy { $0.kind != .leftovers })
+        model.reviewTidyUp()
+        #expect(model.plan?.parts.isEmpty ?? true)
+        // Nobody knows whether this one was meant to go on, and it takes a lot. So the user is told, and hears what it may be.
+        mac.leftovers.append(program(9, "worker"))
+        await model.refreshAgents()
+        let need = model.needs.first { $0.kind == .leftovers }
+        #expect(need?.title == "worker was left running")
+        await model.act(on: try! #require(need))
+        #expect(model.plan?.note == "No agent uses it any more, but it may still be at a job.")
+        model.leavePlan()
+        mac.leftovers.append(program(10, "vite", mayBeAtAJob: false))
+        await model.refreshAgents()
+        model.reviewTidyUp()
+        #expect(model.plan?.parts.flatMap(\.items).map(\.name) == ["vite"])
+        model.leavePlan()
+        model.reviewStop([mac.leftovers[2]])
+        #expect(model.plan?.note == "No agent uses it any more, and nothing is connected.")
+    }
+
+    @Test func nothingIsReadBeforeTheFirstPage() async {
+        mac.agents = [agent(.asking)]
+        let model = model(hasStarted: false)
+        for page in AppModel.Page.topics + [.settings, .history] {
+            model.go(page)
+            #expect(model.page == .welcome)
+        }
+        await model.opened()
+        #expect(model.page == .welcome && model.projects == nil && model.needs.isEmpty)
+    }
+}

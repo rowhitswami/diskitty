@@ -1,0 +1,54 @@
+---
+order: 1
+date: 2026-12-27
+title: Claude Code macht meinen Mac langsam. Was kann ich tun?
+heading: Claude Code langsam auf dem Mac: Ursache finden und beheben
+teaser: Meist liegt es nicht am Agenten selbst, sondern an dem, was er gestartet und nie gestoppt hat.
+description: Der Mac hängt oder wird heiß, während Claude Code arbeitet? So prüfst du den Speicherdruck, findest und stoppst vergessene Programme und entlastest die Sitzung.
+promo: Das alles siehst du auch ohne Befehle
+promotext: {{name}} zeigt jeden Agenten mit allen Programmen, die er gestartet hat, samt Speicher, Prozessor und Ports. Was von geschlossenen Agenten übrig ist, steht in einer eigenen Liste, mit einem Knopf zum Stoppen.
+---
+<div class="answer"><p><strong>Kurz gesagt:</strong> Sieh dir zuerst den Speicherdruck an. Ist er gelb oder rot, such die Programme, die deine Agenten gestartet haben, und stoppe die, die niemand mehr braucht. Entlaste danach die Sitzung selbst, mit <code>/compact</code> oder indem du sie neu startest.</p></div>
+
+<h2>1. Speicherdruck prüfen</h2>
+<p>Öffne die Aktivitätsanzeige, wähle „Speicher“ und sieh dir das Diagramm ganz unten an. Apple erklärt die Farben so: Grün heißt, dein Mac nutzt den Speicher effizient. Gelb heißt, er „benötigt möglicherweise irgendwann mehr RAM“. Rot heißt, er „benötigt mehr RAM“. Wie viel Speicher belegt ist, sagt weniger aus, denn macOS füllt freien Speicher mit Absicht.</p>
+<p>Dasselbe im Terminal:</p>
+<pre><code>memory_pressure -Q
+sysctl vm.swapusage</code></pre>
+<p>Der erste Befehl zeigt am Ende, wie viel Prozent noch frei sind. Der zweite zeigt den Swap: alles, was macOS aus dem Speicher auf die Festplatte auslagern musste. Etwas Swap ist normal. Wächst er beim Arbeiten aber um mehrere Gigabyte, fühlt sich genau deshalb alles langsam an.</p>
+
+<h2>2. Finden, was die Agenten gestartet haben</h2>
+<p>Ein Agent startet Dev-Server, Test-Runner, Browser und Hilfsprogramme. Claude Code markiert jedes Programm, das es startet. Deshalb kannst du alle auflisten, auch die aus Sitzungen, die du längst geschlossen hast:</p>
+<pre><code>ps -axEww -o pid=,etime=,command= | grep ' CLAUDECODE=1' | awk '{print $1, $2, $3, $4}'</code></pre>
+<p>Jede Zeile zeigt die Nummer des Programms, wie lange es schon läuft und was es ist. Apps, die ein Agent geöffnet hat, zum Beispiel Docker, stehen auch dabei.</p>
+<p>So siehst du, was auf dem ganzen Mac am meisten Speicher belegt:</p>
+<pre><code>ps -Am -o pid,rss,etime,comm | head -15</code></pre>
+<p>In der zweiten Spalte steht der Speicher in Kilobyte.</p>
+
+<h2>3. Stoppen, was niemand mehr braucht</h2>
+<p>Einen Dev-Server oder Test-Runner von gestern kannst du ruhig stoppen. Du brauchst dafür die Nummer aus der Liste. Dieser Befehl stoppt das Programm mit der Nummer 12345:</p>
+<pre><code>kill 12345</code></pre>
+<p>Das ist die höfliche Art: Das Programm hat noch Zeit, sauber aufzuhören. Datenbanken und Apps mit ungesicherter Arbeit lässt du besser in Ruhe und beendest sie auf dem normalen Weg.</p>
+
+<h2>4. Die Sitzung entlasten</h2>
+<p>Das rät Anthropic selbst, wenn Claude Code den Prozessor oder den Speicher stark belastet:</p>
+<ul>
+<li>Nutze regelmäßig <code>/compact</code>, dann schleppt die Sitzung weniger mit.</li>
+<li>Beende Claude Code zwischen großen Aufgaben und starte es neu. Mit <code>claude --continue</code> machst du da weiter, wo du warst.</li>
+<li>Trag große Build-Ordner in <code>.gitignore</code> ein.</li>
+<li>Starte es einmal mit <code>claude --safe-mode</code>. Ist es dann schnell, liegt es an einem Plugin, einem MCP-Server oder einem Hook.</li>
+</ul>
+<p>Braucht eine Sitzung für sich allein mehr als 2,5&nbsp;GB, zeigt Claude Code eine Warnung. Dann hilft nur, Claude Code neu zu starten, damit der Speicher wieder frei wird.</p>
+
+<h2>5. Wenn Claude Code hängt</h2>
+<p>Drück Control-C, um abzubrechen, was gerade läuft. Passiert nichts, schließ das Terminal und öffne es wieder. Im selben Ordner zeigt dir <code>claude --resume</code> deine früheren Sitzungen, und du kannst mit der weitermachen, die hing.</p>
+
+<h2>6. Weniger Agenten gleichzeitig</h2>
+<p>Jeder Agent, der arbeitet, braucht Speicher für sich und für alles, was er startet. Ein fertiger Agent behält seinen Speicher, bis du ihn schließt. Wie viele passen, ist schnell ausgerechnet: <a href="/guides/how-many-ai-agents-mac/">Wie viele KI-Agenten schafft ein Mac gleichzeitig?</a></p>
+
+<h2>Quellen</h2>
+<ul>
+<li><a href="https://support.apple.com/guide/activity-monitor/check-if-your-mac-needs-more-ram-actmntr34865/mac">Apple: Prüfen, ob dein Mac mehr RAM benötigt</a></li>
+<li><a href="https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac">Apple: Speicherauslastung in der Aktivitätsanzeige anzeigen</a></li>
+<li><a href="https://code.claude.com/docs/en/troubleshooting">Claude Code: Fehlerbehebung</a></li>
+</ul>

@@ -1,0 +1,55 @@
+---
+order: 5
+date: 2026-12-27
+title: Eu programo no Mac. O que posso apagar para liberar espaço?
+heading: Como liberar espaço no Mac de quem programa, sem risco
+teaser: Tudo o que suas ferramentas conseguem criar ou baixar de novo, com o comando para cada coisa, e no que é melhor não mexer.
+description: Libere espaço com segurança no Mac em que você programa: builds do Xcode, simuladores, npm, pnpm, uv, Homebrew, Docker e worktrees. E saiba o que não apagar.
+promo: A lista inteira, já medida
+promotext: O {{name}} conhece esses lugares, mostra quanto há em cada um e limpa o que você marcar. Ele pergunta antes e nunca mexe nos seus próprios arquivos.
+---
+<div class="answer"><p><strong>Resposta rápida:</strong> comece pelos builds do Xcode e depois passe para os caches dos gerenciadores de pacotes. Tudo isso volta sozinho quando for preciso. Simuladores antigos também ocupam bastante, mas os dados de teste que estão neles não voltam mais. Este comando mostra o que ocupa mais espaço no seu Mac:</p>
+<pre><code>du -hd1 ~/Library/Developer/Xcode ~/Library/Caches ~/.npm ~/.cache ~/.gradle 2>/dev/null | sort -h | tail -15</code></pre></div>
+
+<h2>Xcode</h2>
+<p><strong>Builds.</strong> O Xcode guarda uma pasta para cada projeto que você já abriu. Se você apagar todas, só o próximo build de cada projeto demora mais.</p>
+<pre><code>rm -rf ~/Library/Developer/Xcode/DerivedData</code></pre>
+<p><strong>Simuladores.</strong> O primeiro comando apaga os dispositivos cujo sistema não está mais instalado. O segundo lista os sistemas, cada um com vários gigabytes. O terceiro apaga todos os que o Xcode considera desatualizados.</p>
+<pre><code>xcrun simctl delete unavailable
+xcrun simctl runtime list
+xcrun simctl runtime delete --outdated</code></pre>
+<p>Acrescente <code>--dry-run</code> ao último para ver o que seria apagado.</p>
+<p><strong>Não mexa nesta pasta:</strong> <code>~/Library/Developer/Xcode/Archives</code>. Para um app que você publicou, é o archive que torna legíveis os relatórios de falha. Não dá para criar outro igual.</p>
+
+<h2>Gerenciadores de pacotes</h2>
+<div class="scroll"><table>
+<thead><tr><th>Ferramenta</th><th>Comando</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td>npm</td><td><code>npm cache clean --force</code></td><td>Limpa o cache, que só cresce. O manual do npm diz que liberar espaço é o único motivo para fazer isso.</td></tr>
+<tr><td>pnpm</td><td><code>pnpm store prune</code></td><td>Remove pacotes que nenhum projeto usa. Segundo o manual, isso “não é prejudicial”.</td></tr>
+<tr><td>uv</td><td><code>uv cache prune</code></td><td>Remove o que está desatualizado. “Seguro para rodar de tempos em tempos.”</td></tr>
+<tr><td>Homebrew</td><td><code>brew cleanup</code></td><td>Remove versões antigas e downloads desatualizados.</td></tr>
+<tr><td>Gradle</td><td>nenhum</td><td>Ele se limpa sozinho. O que não foi usado some depois de 7 ou 30 dias.</td></tr>
+</tbody></table></div>
+
+<h2>Docker</h2>
+<pre><code>docker system df
+docker system prune</code></pre>
+<p>O primeiro mostra o que ocupa espaço. O segundo remove contêineres parados, redes sem uso, imagens que sobraram e o cache de build. Os volumes ficam, porque podem conter bancos de dados. Só acrescente <code>--volumes</code> se tiver certeza de que não precisa de nenhum deles.</p>
+
+<h2>O que os agentes de IA deixam para trás</h2>
+<ul>
+<li><strong>Cópias dos seus projetos.</strong> É comum um agente trabalhar em uma worktree, com um <code>node_modules</code> só dela. <a href="/guides/clean-up-git-worktrees/">Como limpar worktrees sem perder trabalho.</a></li>
+<li><strong>Chats.</strong> O Claude Code apaga os chats depois de 30 dias. O ajuste <code>cleanupPeriodDays</code> muda esse prazo.</li>
+<li><strong>Modelos.</strong> <code>ollama list</code> mostra o que você baixou, e <code>ollama rm</code> com um nome apaga um deles.</li>
+</ul>
+
+<h2>Por que o espaço ainda não ficou livre</h2>
+<p>O macOS pode guardar o que você apagou em uma captura (snapshot) do Time Machine por até 24 horas. A Apple conta esse espaço como disponível, então o Finder está certo, mesmo que outras ferramentas mostrem menos.</p>
+
+<h2>Fontes</h2>
+<ul>
+<li><a href="https://docs.npmjs.com/cli/v11/commands/npm-cache">npm cache</a>, <a href="https://pnpm.io/cli/store">pnpm store</a>, <a href="https://docs.astral.sh/uv/concepts/cache/">uv cache</a>, <a href="https://docs.brew.sh/Manpage">Homebrew</a>, <a href="https://docs.gradle.org/current/userguide/directory_layout.html">Gradle</a> (em inglês)</li>
+<li><a href="https://docs.docker.com/engine/manage-resources/pruning/">Docker: remover o que não é usado (em inglês)</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple: sobre as capturas locais do Time Machine (em inglês)</a></li>
+</ul>

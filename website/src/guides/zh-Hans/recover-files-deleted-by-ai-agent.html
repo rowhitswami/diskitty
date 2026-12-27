@@ -1,0 +1,62 @@
+---
+order: 3
+date: 2026-12-27
+title: AI 智能体删了我的文件，怎么找回来？
+heading: 文件被 AI 智能体误删了？这样找回来
+teaser: 六个可以找的地方，最可能找回来的排在最前面。
+description: Claude Code、Codex 等智能体删除或覆盖了 Mac 上的文件？可以用 /rewind、git、编辑器、“时间机器”或对话记录找回来。
+promo: 下次点一下就能回退
+promotext: 每次改动之后，{{name}} 都会为每个项目保存一个版本，git 不知道的文件也在内。项目丢了文件，它会马上告诉你，也能帮你恢复。
+---
+<div class="answer"><p><strong>先让智能体停下来。</strong>按 Esc 或 Control-C，先不要让它修复任何东西。也不要运行 <code>git clean</code>、<code>git gc</code> 或 <code>git checkout .</code>，它们会删掉你正要找的内容。</p></div>
+
+<h2>1. 回退会话</h2>
+<p>在 Claude Code 里输入 <code>/rewind</code>，选择出事之前的那条消息。它可以恢复代码或对话，也可以两样都恢复。它只知道用自己的编辑工具做的改动。如果文件只是被 <code>rm</code> 或 <code>mv</code> 这样的命令改动过，它没有记录，请接着看下一步。</p>
+
+<h2>2. 从 git 里找</h2>
+<p>如果文件提交过，这条命令会把它恢复成上次提交时的样子。这里的文件是 src/main.ts：</p>
+<pre><code>git restore --source=HEAD --staged --worktree src/main.ts</code></pre>
+<p>如果提交不见了，比如做过一次硬重置（hard reset），git 仍然记得你之前在哪里：</p>
+<pre><code>git reflog</code></pre>
+<p>找到出事之前的那一行，给当时的状态起个名字。如果是第二行，那就是 <code>HEAD@{1}</code>：</p>
+<pre><code>git branch rescue HEAD@{1}</code></pre>
+<p>这份列表，git 默认保留 90 天。不属于任何分支的提交，只保留 30 天。</p>
+<p>如果用 <code>git add</code> 添加过文件，但一直没有提交，内容其实还在，只是没有了文件名：</p>
+<pre><code>git fsck --lost-found
+ls -lt .git/lost-found/other</code></pre>
+<p>如果丢的是 stash，git 自己的手册给出了这条命令。它会列出已经没有任何东西指向的 stash：</p>
+<pre><code>git fsck --unreachable | grep commit | cut -d' ' -f3 | xargs git log --merges --no-walk --grep=WIP --oneline</code></pre>
+<p>每一行开头都是一个短编号。如果要找的是 <code>4399600</code>，就用下面的命令把它放回列表，再应用到项目里：</p>
+<pre><code>git stash store 4399600
+git stash pop</code></pre>
+
+<h2>3. 看看编辑器</h2>
+<p>VS Code 和基于它的编辑器，会为你在里面保存过的文件留下历史记录。打开命令面板（Command Palette），选择“Local History: Find Entry to Restore”。已经不在的文件，它也能找到。</p>
+
+<h2>4. 翻翻对话</h2>
+<p>Claude Code 改动文件之前会先读一遍，读到的内容会留在对话里。对话就存在你的 Mac 上。这条命令会找出所有提到这个文件名的对话：</p>
+<pre><code>grep -l "main.ts" ~/.claude/projects/*/*.jsonl</code></pre>
+<p>然后打开一个新会话，让它在那个对话里找出这个文件最后一次的完整内容。对话会保留 30 天，除非你改过这个设置。</p>
+
+<h2>5. 时间机器</h2>
+<p>在访达里打开那个文件夹，再启动“时间机器”。除了备份磁盘，它还会在 Mac 自己的磁盘上保留快照：大约每小时一个，每个保留 24 小时。所以就算备份磁盘不在身边，它也可能帮得上忙。</p>
+<pre><code>tmutil listlocalsnapshots /</code></pre>
+<p>如果什么都没有列出来，就说明没有快照。</p>
+
+<h2>6. 废纸篓，偶尔有用</h2>
+<p>用 <code>rm</code> 删除的文件从来不进废纸篓。不过看一眼也不费事：有些工具确实会把文件移到那里。</p>
+
+<h2>怎样避免再次发生</h2>
+<ul>
+<li>让智能体开始做大的改动之前，先提交一次。</li>
+<li>经常推送。只在你 Mac 上的提交，会跟着 Mac 一起丢。</li>
+<li>让每个智能体都有自己的一份项目副本：<code>claude --worktree</code> 就是做这个的。</li>
+<li>记住哪些东西 git 不保存：<code>.env</code> 文件、本地数据库，还有 <code>.gitignore</code> 里的所有内容。</li>
+</ul>
+
+<h2>资料来源</h2>
+<ul>
+<li><a href="https://code.claude.com/docs/en/checkpointing">Claude Code：Checkpointing</a> 和 <a href="https://code.claude.com/docs/en/sessions">Sessions</a></li>
+<li><a href="https://git-scm.com/docs/git-reflog">Git：reflog</a>、<a href="https://git-scm.com/docs/git-fsck">fsck</a> 和 <a href="https://git-scm.com/docs/git-stash">stash</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple：关于“时间机器”本地快照</a></li>
+</ul>

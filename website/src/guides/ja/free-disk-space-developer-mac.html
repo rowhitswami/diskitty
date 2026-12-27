@@ -1,0 +1,55 @@
+---
+order: 5
+date: 2026-12-27
+title: 開発用Macの容量不足は、何を削除すれば解消できる?
+heading: Macの空き容量を安全に増やす方法（開発者向け）
+teaser: ツールで作り直すか再ダウンロードできるものと、それぞれの削除コマンド、残しておくべきものを説明します。
+description: Xcode、シミュレータ、npm、pnpm、uv、Homebrew、Docker、worktree。開発用Macで削除してよいものと、残すべきものを説明します。
+promo: 一覧もサイズもすぐにわかる
+promotext: {{name}}はこれらの場所を調べて、それぞれのサイズを表示し、選んだものを削除します。削除の前に必ず確認し、自分のファイルには触れません。
+---
+<div class="answer"><p><strong>結論:</strong> まずXcodeのビルドファイル、次にパッケージマネージャのキャッシュを削除します。どちらも、必要になるとツールが自動で作り直すか、再ダウンロードします。古いシミュレータも容量を取りますが、削除すると、中のテストデータは元に戻せません。自分のMacで何が大きいかは、次のコマンドでわかります。</p>
+<pre><code>du -hd1 ~/Library/Developer/Xcode ~/Library/Caches ~/.npm ~/.cache ~/.gradle 2>/dev/null | sort -h | tail -15</code></pre></div>
+
+<h2>Xcode</h2>
+<p><strong>ビルドファイル。</strong>Xcodeは、これまでに開いたプロジェクトごとに、ビルド用のフォルダを残しています。まとめて削除しても、各プロジェクトの次のビルドに一度だけ時間がかかる程度です。</p>
+<pre><code>rm -rf ~/Library/Developer/Xcode/DerivedData</code></pre>
+<p><strong>シミュレータ。</strong>1つ目のコマンドは、対応するOSがもうインストールされていないデバイスを削除します。2つ目は、シミュレータのOSを一覧にします。1つで数GBあります。3つ目は、Xcodeが古いと判断したOSをすべて削除します。</p>
+<pre><code>xcrun simctl delete unavailable
+xcrun simctl runtime list
+xcrun simctl runtime delete --outdated</code></pre>
+<p>3つ目に<code>--dry-run</code>を付けると、何が削除されるかを先に確認できます。</p>
+<p><strong>削除してはいけないもの:</strong> <code>~/Library/Developer/Xcode/Archives</code>。公開したアプリのクラッシュレポートを読める形にするには、このアーカイブが必要です。同じものは二度と作れません。</p>
+
+<h2>パッケージマネージャ</h2>
+<div class="scroll"><table>
+<thead><tr><th>ツール</th><th>コマンド</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>npm</td><td><code>npm cache clean --force</code></td><td>増える一方のキャッシュを削除します。npmのマニュアルによると、これを行う理由は容量を空けることだけです。</td></tr>
+<tr><td>pnpm</td><td><code>pnpm store prune</code></td><td>どのプロジェクトも使っていないパッケージを削除します。マニュアルには「害はない」とあります。</td></tr>
+<tr><td>uv</td><td><code>uv cache prune</code></td><td>古くなったものを削除します。マニュアルには「定期的に実行しても安全」とあります。</td></tr>
+<tr><td>Homebrew</td><td><code>brew cleanup</code></td><td>古いバージョンと、古いダウンロードファイルを削除します。</td></tr>
+<tr><td>Gradle</td><td>なし</td><td>自動で片付けます。使われなかったものは、7日後または30日後に削除されます。</td></tr>
+</tbody></table></div>
+
+<h2>Docker</h2>
+<pre><code>docker system df
+docker system prune</code></pre>
+<p>1つ目は、何が容量を使っているかを表示します。2つ目は、停止中のコンテナ、使っていないネットワーク、使われずに残ったイメージ、ビルドキャッシュを削除します。ボリュームにはデータベースが入っていることがあるので、削除されません。どのボリュームも要らないと言い切れる場合だけ、<code>--volumes</code>を付けてください。</p>
+
+<h2>AIエージェントが残すもの</h2>
+<ul>
+<li><strong>プロジェクトのコピー。</strong>エージェントはよくworktreeで作業し、それぞれに専用の<code>node_modules</code>ができます。<a href="/guides/clean-up-git-worktrees/">作業を失わずに片付ける方法</a>をご覧ください。</li>
+<li><strong>チャット。</strong>Claude Codeは30日後に削除します。この期間は<code>cleanupPeriodDays</code>の設定で変えられます。</li>
+<li><strong>モデル。</strong><code>ollama list</code>でダウンロード済みのモデルを確認できます。<code>ollama rm</code>のあとに名前を付けて実行すると、そのモデルを削除できます。</li>
+</ul>
+
+<h2>削除しても空き容量が増えないとき</h2>
+<p>削除したものが、Time Machineのスナップショットに最長24時間残ることがあります。Appleはこの分も空き容量に数えるので、ほかのツールの表示が少なくても、Finderの表示が正しい値です。</p>
+
+<h2>出典</h2>
+<ul>
+<li><a href="https://docs.npmjs.com/cli/v11/commands/npm-cache">npm cache</a>、<a href="https://pnpm.io/cli/store">pnpm store</a>、<a href="https://docs.astral.sh/uv/concepts/cache/">uv cache</a>、<a href="https://docs.brew.sh/Manpage">Homebrew</a>、<a href="https://docs.gradle.org/current/userguide/directory_layout.html">Gradle</a></li>
+<li><a href="https://docs.docker.com/engine/manage-resources/pruning/">Docker: 使っていないオブジェクトの削除</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple: Time Machineのローカルスナップショットについて</a></li>
+</ul>

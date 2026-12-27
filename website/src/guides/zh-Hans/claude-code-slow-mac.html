@@ -1,0 +1,54 @@
+---
+order: 1
+date: 2026-12-27
+title: Claude Code 让 Mac 变卡，怎么办？
+heading: Mac 上 Claude Code 很卡：找出原因并解决
+teaser: 多数时候，问题不在智能体本身，而在它启动过却没有停掉的程序。
+description: Claude Code 一工作，Mac 就卡住或发烫？先看内存压力，再找出它启动的程序，停掉残留的，最后给会话减负。
+promo: 不用敲命令，也能看到这些
+promotext: {{name}} 会列出每个智能体和它启动的所有程序，以及各自的内存、处理器占用和端口。智能体关闭后的残留程序单独列出，点一下就能停止。
+---
+<div class="answer"><p><strong>简单来说：</strong>先看内存压力。如果是黄色或红色，就找出智能体启动的程序，停掉没人用的。然后给会话减负：用 <code>/compact</code>，或者重新启动 Claude Code。</p></div>
+
+<h2>1. 查看内存压力</h2>
+<p>打开“活动监视器”，点“内存”，看底部的图表。Apple 是这样解释颜色的：绿色表示 Mac 正在高效使用内存，黄色表示 Mac“最终可能需要更多 RAM”，红色表示 Mac“需要更多 RAM”。“已使用内存”的数字没有那么重要，因为 macOS 会有意把空闲的内存用起来。</p>
+<p>在“终端”里也能查看：</p>
+<pre><code>memory_pressure -Q
+sysctl vm.swapusage</code></pre>
+<p>第一条命令的最后一行是空闲内存的百分比。第二条显示交换空间的占用，也就是 macOS 不得不从内存移到磁盘上的数据。用到一些交换空间是正常的。如果它在你工作时一涨就是几个 GB，这就是整台 Mac 变慢的原因。</p>
+
+<h2>2. 找出智能体启动的程序</h2>
+<p>智能体会运行开发服务器、测试程序、浏览器和各种辅助程序。Claude Code 会给它启动的每个程序做标记，所以可以把它们全部列出来，早就关闭的会话留下的也在内：</p>
+<pre><code>ps -axEww -o pid=,etime=,command= | grep ' CLAUDECODE=1' | awk '{print $1, $2, $3, $4}'</code></pre>
+<p>每一行依次是程序的编号、已经运行的时间，以及它是什么程序。智能体打开的 App，比如 Docker，也会列在里面。</p>
+<p>想看整台 Mac 上什么最占内存：</p>
+<pre><code>ps -Am -o pid,rss,etime,comm | head -15</code></pre>
+<p>第二列是占用的内存，单位是 KB。</p>
+
+<h2>3. 停掉没人用的程序</h2>
+<p>是昨天的开发服务器或测试程序吗？用列表里的编号，请它退出。这条命令会停止编号为 12345 的程序：</p>
+<pre><code>kill 12345</code></pre>
+<p>这种方式比较温和，程序有时间收尾。数据库，还有内容没保存的 App，不要这样停，请用平常的方式退出。</p>
+
+<h2>4. 给会话减负</h2>
+<p>处理器或内存占用过高时，Anthropic 自己的建议是：</p>
+<ul>
+<li>经常使用 <code>/compact</code>，让会话的负担轻一些。</li>
+<li>做完一个大任务，就关闭 Claude Code 再重新启动。用 <code>claude --continue</code> 可以从上次的地方继续。</li>
+<li>把很大的构建文件夹写进 <code>.gitignore</code>。</li>
+<li>用 <code>claude --safe-mode</code> 启动一次。如果这样就快了，原因就出在某个插件、MCP 服务器或 hook 上。</li>
+</ul>
+<p>如果单个会话自己就占用超过 2.5 GB，Claude Code 会显示警告。这时要重新启动它，才能把内存释放出来。</p>
+
+<h2>5. 如果卡住不动</h2>
+<p>按 Control-C，取消它正在做的事。如果没有反应，就关闭终端再重新打开。在同一个文件夹里运行 <code>claude --resume</code>，会列出之前的会话，可以从卡住的那个继续。</p>
+
+<h2>6. 同时少开几个</h2>
+<p>每个在工作的智能体，自己要用内存，它运行的程序也要用内存。已完成的智能体也会一直占着内存，直到你关闭它。能同时开几个，简单算一下就知道：<a href="/guides/how-many-ai-agents-mac/">一台 Mac 能同时跑几个 AI 智能体？</a></p>
+
+<h2>资料来源</h2>
+<ul>
+<li><a href="https://support.apple.com/guide/activity-monitor/check-if-your-mac-needs-more-ram-actmntr34865/mac">Apple：检查 Mac 是否需要更多 RAM</a></li>
+<li><a href="https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac">Apple：在“活动监视器”中查看内存使用情况</a></li>
+<li><a href="https://code.claude.com/docs/en/troubleshooting">Claude Code：故障排除</a></li>
+</ul>

@@ -1,0 +1,62 @@
+---
+order: 3
+date: 2026-12-27
+title: An AI agent deleted my files. How do I get them back?
+heading: AI agent deleted your files? How to get them back
+teaser: Six places to look, in the order that saves the most work.
+description: Claude Code, Codex or another agent deleted or overwrote your files on a Mac? Get them back with /rewind, git, your editor, Time Machine or the chat itself.
+promo: Next time, go back with one click
+promotext: {{name}} keeps a version of every project after each change, also of files git doesn’t know. When a project loses files, it tells you at once and can put them back.
+---
+<div class="answer"><p><strong>First, stop the agent.</strong> Press Escape or Control-C, and don’t let it repair anything yet. Don’t run <code>git clean</code>, <code>git gc</code> or <code>git checkout .</code> either. They remove what you’re about to look for.</p></div>
+
+<h2>1. Rewind the session</h2>
+<p>In Claude Code, type <code>/rewind</code> and choose the message from before it happened. It can restore the code, the conversation, or both. It knows the changes made with its editing tools. Files that only a command such as <code>rm</code> or <code>mv</code> changed aren’t tracked, so for those go on with the next step.</p>
+
+<h2>2. Ask git</h2>
+<p>If the file was committed, this brings it back the way it was in the last commit. The file here is src/main.ts:</p>
+<pre><code>git restore --source=HEAD --staged --worktree src/main.ts</code></pre>
+<p>If commits are gone, for example after a hard reset, git still remembers where you were:</p>
+<pre><code>git reflog</code></pre>
+<p>Find the line from before the accident and give that state a name. If it is the second line, that is <code>HEAD@{1}</code>:</p>
+<pre><code>git branch rescue HEAD@{1}</code></pre>
+<p>By default git keeps this list for 90 days, and 30 days for commits no branch leads to.</p>
+<p>If you had added the file with <code>git add</code> but never committed it, its content is still there, only without a name:</p>
+<pre><code>git fsck --lost-found
+ls -lt .git/lost-found/other</code></pre>
+<p>For a dropped stash, git’s own manual gives this command. It lists the stashes nothing leads to any more:</p>
+<pre><code>git fsck --unreachable | grep commit | cut -d' ' -f3 | xargs git log --merges --no-walk --grep=WIP --oneline</code></pre>
+<p>Each line starts with a short code. If the right one is <code>4399600</code>, this puts it back on the list and applies it:</p>
+<pre><code>git stash store 4399600
+git stash pop</code></pre>
+
+<h2>3. Ask your editor</h2>
+<p>VS Code and editors based on it keep a history of the files you saved in them. Open the Command Palette and choose “Local History: Find Entry to Restore”. It also finds files that are gone.</p>
+
+<h2>4. Look into the chat</h2>
+<p>Claude Code reads a file before it changes it, and what it read stays in the chat. The chats are kept on your Mac. This finds every chat with that file name:</p>
+<pre><code>grep -l "main.ts" ~/.claude/projects/*/*.jsonl</code></pre>
+<p>Then open a new session and ask it to find the last full content of that file in the chat. Chats are kept for 30 days unless you change it.</p>
+
+<h2>5. Time Machine</h2>
+<p>Open the folder in Finder and start Time Machine. Besides the backup disk, it keeps snapshots on the Mac itself: about one an hour, each for 24 hours. So it can help even if the disk isn’t with you.</p>
+<pre><code>tmutil listlocalsnapshots /</code></pre>
+<p>If this lists nothing, there are no snapshots.</p>
+
+<h2>6. The Trash, but only sometimes</h2>
+<p>Files deleted with <code>rm</code> never go to the Trash. A quick look costs nothing, though: some tools do move files there.</p>
+
+<h2>So it doesn’t happen again</h2>
+<ul>
+<li>Commit before you let an agent start on something big.</li>
+<li>Push often. A commit that only exists on your Mac is gone with your Mac.</li>
+<li>Give each agent its own copy of the project: <code>claude --worktree</code> does that.</li>
+<li>Remember what git doesn’t save: <code>.env</code> files, local databases, everything in <code>.gitignore</code>.</li>
+</ul>
+
+<h2>Sources</h2>
+<ul>
+<li><a href="https://code.claude.com/docs/en/checkpointing">Claude Code: Checkpointing</a> and <a href="https://code.claude.com/docs/en/sessions">Sessions</a></li>
+<li><a href="https://git-scm.com/docs/git-reflog">Git: reflog</a>, <a href="https://git-scm.com/docs/git-fsck">fsck</a> and <a href="https://git-scm.com/docs/git-stash">stash</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple: About Time Machine local snapshots</a></li>
+</ul>

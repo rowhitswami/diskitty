@@ -1,0 +1,48 @@
+---
+order: 6
+date: 2026-12-27
+title: 智能体留下的 git worktree 怎么清理？
+heading: 清理 Claude Code 留下的 git worktree
+teaser: 先检查三件事，再删除。分支和里面的提交都会保留。
+description: 智能体会在 .claude/worktrees 里留下项目副本。怎样列出 git worktree，找出还没提交的改动，安全删除，以及 .env 会怎样。
+promo: 用完的副本，安全收起
+promotext: {{name}} 知道智能体什么时候用完了它的副本，还有内容没保存的副本不会动。.env 之类的私密文件会另外存好，30 天内可以取回整个副本。
+---
+<div class="answer"><p><strong>简单来说：</strong>在项目的文件夹里，先列出所有 worktree，再删除不需要的。如果里面有还没提交的改动，git 会拒绝删除。</p>
+<pre><code>git worktree list
+git worktree remove .claude/worktrees/new-theme</code></pre></div>
+
+<h2>worktree 是什么</h2>
+<p>worktree（工作树）是同一个项目的另一个文件夹，里面是它自己的分支。智能体用它来分开工作，几个同时进行也不会互相妨碍。用 <code>claude --worktree</code> 启动时，Claude Code 会把它们放在项目里的 <code>.claude/worktrees</code>。每个 worktree 都可能有自己的 <code>node_modules</code> 和构建文件，占空间的就是这些。</p>
+
+<h2>删除之前</h2>
+<p><strong>1. 还没提交的文件。</strong>这条命令会列出改动过的文件和新文件，也包括 git 忽略的文件：</p>
+<pre><code>git -C .claude/worktrees/new-theme status --short --ignored</code></pre>
+<p>以 <code>!!</code> 开头的行是被忽略的文件。看看里面有没有 <code>.env</code> 和本地数据库。git 不把它们算作还没提交的改动，所以不会提醒你。</p>
+<p><strong>2. 只在这里的提交。</strong>这条命令会列出任何远程仓库里都没有的提交：</p>
+<pre><code>git log --branches --not --remotes --oneline</code></pre>
+<p>删除 worktree 之后，这些提交还在你的项目里，因为分支还在。但它们仍然只在你的 Mac 上。</p>
+<p><strong>3. 还在里面工作的智能体。</strong>这条命令会列出在这个文件夹里运行的程序。如果没有输出，就说明里面没有程序在运行：</p>
+<pre><code>lsof -d cwd | grep new-theme</code></pre>
+
+<h2>删除 worktree</h2>
+<pre><code>git worktree remove .claude/worktrees/new-theme</code></pre>
+<p>如果有改动过的文件或新文件，git 会拒绝。加上 <code>--force</code> 就会强制删除，这些文件也会一起删掉，而且无法找回。</p>
+<p>已经手动删掉了文件夹？那就用这条命令让 git 忘掉它：</p>
+<pre><code>git worktree prune</code></pre>
+<p>分支还在。如果里面的改动已经合并，就把分支也删掉。Claude Code 会在分支的名称前面加上“worktree-”：</p>
+<pre><code>git branch -d worktree-new-theme</code></pre>
+
+<h2>什么时候 Claude Code 会替你清理</h2>
+<ul>
+<li>离开会话时，如果 worktree 里没有改动，Claude Code 会自动把它删掉。如果会话有名称，会先问你。</li>
+<li>如果里面还有改动，它会问你要保留还是删除。<code>.env</code> 这类被忽略的文件不算改动。</li>
+<li>用 <code>claude -p</code> 运行，也就是不进入对话时，它从来不会清理。</li>
+</ul>
+<p>想让每个新的 worktree 都带上一份 <code>.env</code>，就在项目里加一个名为 <code>.worktreeinclude</code> 的文件，每行写一个名称，写法和 <code>.gitignore</code> 一样。</p>
+
+<h2>资料来源</h2>
+<ul>
+<li><a href="https://git-scm.com/docs/git-worktree">Git：worktree</a></li>
+<li><a href="https://code.claude.com/docs/en/worktrees">Claude Code：Worktrees</a></li>
+</ul>

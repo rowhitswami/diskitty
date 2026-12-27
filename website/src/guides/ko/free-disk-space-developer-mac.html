@@ -1,0 +1,55 @@
+---
+order: 5
+date: 2026-12-27
+title: 개발용 Mac에 용량이 부족해요. 무엇을 지워도 되나요?
+heading: 개발자 맥 용량 확보: 안전하게 지워도 되는 파일
+teaser: 도구가 다시 만들거나 다운로드할 수 있는 것을 명령어와 함께 정리했어요. 건드리면 안 되는 것도 알려 드려요.
+description: Xcode 빌드 파일, 시뮬레이터, npm, pnpm, uv, Homebrew, Docker까지, 맥 용량을 안전하게 확보하는 방법과 지우면 안 되는 파일을 알려 드려요.
+promo: 용량까지 계산해 둔 전체 목록
+promotext: {{name}}는 이런 위치를 모두 알고 있어요. 각각 얼마나 쌓였는지 보여 주고, 선택한 것만 비워요. 비우기 전에 먼저 물어보고, 내가 만든 파일은 절대 건드리지 않아요.
+---
+<div class="answer"><p><strong>결론부터 말하면,</strong> Xcode의 빌드 파일부터 지우고, 그다음 패키지 관리자의 캐시를 비우세요. 둘 다 필요할 때 저절로 다시 생겨요. 오래된 시뮬레이터를 지워도 공간이 많이 생기지만, 그 안의 테스트 데이터는 되찾을 수 없어요. 내 Mac에서 무엇이 용량을 많이 차지하는지는 이렇게 확인해요.</p>
+<pre><code>du -hd1 ~/Library/Developer/Xcode ~/Library/Caches ~/.npm ~/.cache ~/.gradle 2>/dev/null | sort -h | tail -15</code></pre></div>
+
+<h2>Xcode</h2>
+<p><strong>빌드 파일.</strong> Xcode는 한 번이라도 연 프로젝트마다 폴더를 하나씩 남겨요. 모두 삭제해도 프로젝트마다 다음 빌드가 한 번 오래 걸릴 뿐이에요.</p>
+<pre><code>rm -rf ~/Library/Developer/Xcode/DerivedData</code></pre>
+<p><strong>시뮬레이터.</strong> 첫 번째 명령어는 시스템이 더 이상 설치돼 있지 않은 기기를 삭제해요. 두 번째는 시스템 목록을 보여 줘요. 시스템 하나가 몇 GB씩 차지해요. 세 번째는 Xcode가 오래됐다고 판단한 시스템을 모두 삭제해요.</p>
+<pre><code>xcrun simctl delete unavailable
+xcrun simctl runtime list
+xcrun simctl runtime delete --outdated</code></pre>
+<p>마지막 명령어에 <code>--dry-run</code>을 붙이면 무엇이 삭제될지 미리 볼 수 있어요.</p>
+<p><strong>이건 그대로 두세요:</strong> <code>~/Library/Developer/Xcode/Archives</code>. 이미 출시한 앱의 충돌 리포트를 읽을 수 있게 바꿔 주는 것이 이 아카이브예요. 똑같은 아카이브는 다시 만들 수 없어요.</p>
+
+<h2>패키지 관리자</h2>
+<div class="scroll"><table>
+<thead><tr><th>도구</th><th>명령어</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>npm</td><td><code>npm cache clean --force</code></td><td>계속 커지기만 하는 캐시를 비워요. npm 설명서에 따르면 이 명령어를 쓸 이유는 공간 확보뿐이에요.</td></tr>
+<tr><td>pnpm</td><td><code>pnpm store prune</code></td><td>어떤 프로젝트에서도 쓰지 않는 패키지를 삭제해요. 설명서에는 “해롭지 않다”고 나와 있어요.</td></tr>
+<tr><td>uv</td><td><code>uv cache prune</code></td><td>오래되어 쓰지 않는 항목을 삭제해요. 설명서에는 “주기적으로 실행해도 안전하다”고 나와 있어요.</td></tr>
+<tr><td>Homebrew</td><td><code>brew cleanup</code></td><td>이전 버전과 오래된 다운로드 파일을 삭제해요.</td></tr>
+<tr><td>Gradle</td><td>없음</td><td>알아서 정리해요. 쓰지 않은 항목은 7일이나 30일 뒤에 삭제돼요.</td></tr>
+</tbody></table></div>
+
+<h2>Docker</h2>
+<pre><code>docker system df
+docker system prune</code></pre>
+<p>첫 번째 명령어는 무엇이 공간을 차지하는지 보여 줘요. 두 번째는 중지된 컨테이너, 쓰지 않는 네트워크, 남은 이미지, 빌드 캐시를 삭제해요. 볼륨에는 데이터베이스가 들어 있을 수 있어서 그대로 남겨 둬요. 볼륨이 하나도 필요 없다고 확신할 때만 <code>--volumes</code>를 붙이세요.</p>
+
+<h2>AI 에이전트가 남기는 것</h2>
+<ul>
+<li><strong>프로젝트 사본.</strong> 에이전트는 워크트리에서 작업할 때가 많고, 워크트리마다 <code>node_modules</code>가 따로 있어요. <a href="/guides/clean-up-git-worktrees/">작업을 잃지 않고 정리하는 방법</a></li>
+<li><strong>대화.</strong> Claude Code는 30일이 지난 대화를 삭제해요. 기간은 <code>cleanupPeriodDays</code> 설정으로 바꿀 수 있어요.</li>
+<li><strong>모델.</strong> <code>ollama list</code>는 다운로드한 모델을 보여 줘요. <code>ollama rm</code> 뒤에 이름을 쓰면 그 모델이 삭제돼요.</li>
+</ul>
+
+<h2>지웠는데 왜 공간이 바로 늘지 않나요?</h2>
+<p>macOS는 삭제한 파일을 Time Machine 스냅샷에 최대 24시간 동안 남겨 둘 수 있어요. Apple은 이 공간도 사용할 수 있는 공간으로 계산해요. 그래서 다른 도구에 더 적게 나와도 Finder에 나오는 값이 맞아요.</p>
+
+<h2>출처</h2>
+<ul>
+<li><a href="https://docs.npmjs.com/cli/v11/commands/npm-cache">npm cache</a>, <a href="https://pnpm.io/cli/store">pnpm store</a>, <a href="https://docs.astral.sh/uv/concepts/cache/">uv cache</a>, <a href="https://docs.brew.sh/Manpage">Homebrew</a>, <a href="https://docs.gradle.org/current/userguide/directory_layout.html">Gradle</a></li>
+<li><a href="https://docs.docker.com/engine/manage-resources/pruning/">Docker: 쓰지 않는 객체 정리하기</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple: Time Machine 로컬 스냅샷에 관하여</a></li>
+</ul>

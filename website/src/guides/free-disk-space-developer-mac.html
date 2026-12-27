@@ -1,0 +1,55 @@
+---
+order: 5
+date: 2026-12-27
+title: What can I delete to free up space on a Mac I code on?
+heading: Free up disk space on a developer’s Mac, safely
+teaser: Everything your tools can make or download again, with the command for each, and what to leave alone.
+description: Safe ways to free disk space on a Mac used for coding: Xcode build files, simulators, npm, pnpm, uv, Homebrew, Docker and agent worktrees, and what not to delete.
+promo: The whole list, already measured
+promotext: {{name}} knows these places, shows how much is in each, and clears what you tick. It asks first, and never touches your own files.
+---
+<div class="answer"><p><strong>The short answer:</strong> start with Xcode’s build files, then the caches of your package managers. They come back by themselves when they’re needed. Old simulators take up a lot too, but the test data in them is gone for good. This shows what is big on your Mac:</p>
+<pre><code>du -hd1 ~/Library/Developer/Xcode ~/Library/Caches ~/.npm ~/.cache ~/.gradle 2>/dev/null | sort -h | tail -15</code></pre></div>
+
+<h2>Xcode</h2>
+<p><strong>Build files.</strong> Xcode keeps a folder for every project you ever opened. Delete them all, and the next build of each project takes longer once.</p>
+<pre><code>rm -rf ~/Library/Developer/Xcode/DerivedData</code></pre>
+<p><strong>Simulators.</strong> The first command deletes devices whose system is no longer installed. The second lists the systems, each several gigabytes. The third deletes all that Xcode calls outdated.</p>
+<pre><code>xcrun simctl delete unavailable
+xcrun simctl runtime list
+xcrun simctl runtime delete --outdated</code></pre>
+<p>Add <code>--dry-run</code> to the last one to see what would go.</p>
+<p><strong>Leave this alone:</strong> <code>~/Library/Developer/Xcode/Archives</code>. For an app you’ve published, the archive is what turns crash reports into something readable. You can’t make the same one again.</p>
+
+<h2>Package managers</h2>
+<div class="scroll"><table>
+<thead><tr><th>Tool</th><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>npm</td><td><code>npm cache clean --force</code></td><td>Clears the cache, which only ever grows. npm’s manual says reclaiming space is the one reason to do it.</td></tr>
+<tr><td>pnpm</td><td><code>pnpm store prune</code></td><td>Removes packages no project uses. Its manual calls it “not harmful”.</td></tr>
+<tr><td>uv</td><td><code>uv cache prune</code></td><td>Removes what is out of date. “Safe to run periodically.”</td></tr>
+<tr><td>Homebrew</td><td><code>brew cleanup</code></td><td>Removes old versions and outdated downloads.</td></tr>
+<tr><td>Gradle</td><td>none</td><td>It cleans up after itself. What wasn’t used goes after 7 or 30 days.</td></tr>
+</tbody></table></div>
+
+<h2>Docker</h2>
+<pre><code>docker system df
+docker system prune</code></pre>
+<p>The first shows what takes space. The second removes stopped containers, unused networks, leftover images and the build cache. Volumes stay, because they can hold databases. Only add <code>--volumes</code> if you’re sure you need none of them.</p>
+
+<h2>What AI agents leave behind</h2>
+<ul>
+<li><strong>Copies of your projects.</strong> Agents often work in a worktree, with a <code>node_modules</code> of its own. <a href="/guides/clean-up-git-worktrees/">How to clean those up without losing work.</a></li>
+<li><strong>Chats.</strong> Claude Code deletes them after 30 days. The setting <code>cleanupPeriodDays</code> changes that.</li>
+<li><strong>Models.</strong> <code>ollama list</code> shows what you’ve downloaded, and <code>ollama rm</code> with a name deletes one.</li>
+</ul>
+
+<h2>Why the space isn’t free yet</h2>
+<p>macOS may keep what you deleted in a Time Machine snapshot for up to 24 hours. Apple counts that space as available, so Finder is right even if other tools show less.</p>
+
+<h2>Sources</h2>
+<ul>
+<li><a href="https://docs.npmjs.com/cli/v11/commands/npm-cache">npm cache</a>, <a href="https://pnpm.io/cli/store">pnpm store</a>, <a href="https://docs.astral.sh/uv/concepts/cache/">uv cache</a>, <a href="https://docs.brew.sh/Manpage">Homebrew</a>, <a href="https://docs.gradle.org/current/userguide/directory_layout.html">Gradle</a></li>
+<li><a href="https://docs.docker.com/engine/manage-resources/pruning/">Docker: Prune unused objects</a></li>
+<li><a href="https://support.apple.com/en-us/102154">Apple: About Time Machine local snapshots</a></li>
+</ul>

@@ -1,0 +1,37 @@
+---
+order: 2
+date: 2026-12-27
+title: Port 3000 ist schon belegt. Wie gebe ich ihn auf dem Mac frei?
+heading: Port belegt auf dem Mac: Programm finden und stoppen
+teaser: Zwei Befehle: Einer zeigt, welches Programm den Port belegt, der andere stoppt es.
+description: Welches Programm belegt Port 3000, 5173 oder 8080 auf deinem Mac und zu welchem Projekt gehört es? So stoppst du es sicher. Und warum Port 5000 nie frei ist.
+promo: Jeder Port mit seinem Projekt
+promotext: {{name}} zeigt die Ports aller Dev-Server bei dem Agenten oder Projekt, zu dem sie gehören. Mit einem Klick auf den Port öffnest du ihn im Browser, oder du stoppst den Server.
+---
+<div class="answer"><p><strong>Kurz gesagt:</strong> Dieser Befehl zeigt, wer Port 3000 benutzt.</p>
+<pre><code>lsof -nP -iTCP:3000 -sTCP:LISTEN</code></pre>
+<p>Und dieser stoppt das Programm.</p>
+<pre><code>kill $(lsof -tiTCP:3000 -sTCP:LISTEN)</code></pre></div>
+
+<h2>1. Welches Programm ist es?</h2>
+<p>Der erste Befehl gibt eine Zeile aus, mit dem Namen des Programms und seiner Nummer unter PID. Oft steht als Name nur „node“ oder „python3“ da. Willst du den ganzen Befehl sehen und wie lange er schon läuft, nimm die Nummer, hier 12345:</p>
+<pre><code>ps -o etime=,command= -p 12345</code></pre>
+
+<h2>2. Zu welchem Projekt gehört es?</h2>
+<p>Dieser Befehl zeigt den Ordner, in dem das Programm gestartet wurde:</p>
+<pre><code>lsof -a -p 12345 -d cwd -Fn | tail -1 | cut -c2-</code></pre>
+<p>Der Schritt lohnt sich: Wenn mehrere Agenten arbeiten, testet einer von ihnen vielleicht gerade den Server auf Port 3000.</p>
+
+<h2>3. Das Programm stoppen</h2>
+<pre><code>kill 12345</code></pre>
+<p>Das bittet das Programm, sich zu beenden. Ist der Port nach ein paar Sekunden immer noch belegt, erzwinge es mit <code>kill -9 12345</code>. Ein Dev-Server verliert dabei nichts. Eine Datenbank vielleicht schon, deshalb stoppst du sie am besten so, wie du sie gestartet hast.</p>
+
+<h2>4. Alle Ports auf einmal sehen</h2>
+<pre><code>lsof -nP -iTCP -sTCP:LISTEN</code></pre>
+
+<h2>Port 5000 und 7000 sind immer belegt</h2>
+<p>Heißt das Programm „ControlCe“, kurz für ControlCenter, ist es macOS selbst. Es empfängt AirPlay über diese beiden Ports. Nimm für dein Projekt einen anderen Port oder schalte den Empfänger aus: in den Systemeinstellungen unter „Allgemein“, „AirDrop &amp; Integration“, „AirPlay-Empfänger“. In älteren Versionen von macOS heißt diese Seite „AirDrop &amp; Handoff“.</p>
+
+<h2>Warum das mit KI-Agenten öfter passiert</h2>
+<p>Agenten starten Dev-Server im Hintergrund, um sich ihre eigene Arbeit anzusehen. Endet die Sitzung, läuft der Server manchmal weiter und behält seinen Port. Der nächste Agent nimmt dann 3001, der übernächste 3002, und nach einer Woche hast du eine Handvoll Server, um die sich niemand mehr kümmert, jeder mit ein paar Hundert Megabyte Speicher.</p>
+<p>Zwei Gewohnheiten helfen: Sag deinem Agenten, dass er seine Server am Ende wieder stoppen soll, und sieh ab und zu in die Liste oben.</p>

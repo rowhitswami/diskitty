@@ -1,0 +1,48 @@
+---
+order: 6
+date: 2026-12-27
+title: ¿Cómo borro los worktrees de git que dejan los agentes?
+heading: Cómo borrar los worktrees de git que dejan los agentes de IA
+teaser: Primero revisa tres cosas, luego bórralos. La rama y sus commits se quedan.
+description: Los agentes dejan copias de tu proyecto en .claude/worktrees. Cómo verlas, encontrar trabajo sin commit y borrar los worktrees de git sin perder el .env.
+promo: Carpetas de agentes, apartadas sin riesgo
+promotext: {{name}} sabe cuándo un agente ya no usa su carpeta, y no toca las que tienen trabajo sin guardar. Conserva los archivos privados, como .env, y durante 30 días puede recuperar la carpeta entera.
+---
+<div class="answer"><p><strong>Respuesta corta:</strong> en la carpeta de tu proyecto, mira la lista de worktrees y borra los que no necesites. Si en alguno hay trabajo sin commit, git se niega.</p>
+<pre><code>git worktree list
+git worktree remove .claude/worktrees/new-theme</code></pre></div>
+
+<h2>Qué son</h2>
+<p>Un worktree es una segunda carpeta del mismo proyecto, abierta en su propia rama. Los agentes los usan para que varios puedan trabajar sin estorbarse. Con <code>claude --worktree</code>, Claude Code los pone en <code>.claude/worktrees</code>, dentro de tu proyecto. Cada uno puede tener su propia carpeta <code>node_modules</code> y sus propias compilaciones, y eso es lo que ocupa espacio.</p>
+
+<h2>Antes de borrar uno</h2>
+<p><strong>1. Archivos sin commit.</strong> Esto muestra los archivos cambiados y los nuevos, y también los que git ignora:</p>
+<pre><code>git -C .claude/worktrees/new-theme status --short --ignored</code></pre>
+<p>Las líneas con <code>!!</code> son archivos ignorados. Fíjate si entre ellos hay algún <code>.env</code> o bases de datos locales. Para git no cuentan como trabajo sin commit, así que no te avisará.</p>
+<p><strong>2. Commits que solo están aquí.</strong> Esto muestra los commits que no están en ninguna copia en línea:</p>
+<pre><code>git log --branches --not --remotes --oneline</code></pre>
+<p>Al borrar el worktree siguen en tu proyecto, porque la rama se queda. Pero solo están en tu Mac.</p>
+<p><strong>3. Un agente que todavía trabaja en él.</strong> Esto muestra los programas que están activos en la carpeta. Si no sale nada, no hay nadie:</p>
+<pre><code>lsof -d cwd | grep new-theme</code></pre>
+
+<h2>Bórralo</h2>
+<pre><code>git worktree remove .claude/worktrees/new-theme</code></pre>
+<p>Si hay archivos cambiados o nuevos, git se niega. <code>--force</code> borra el worktree de todos modos, junto con esos archivos, y no hay vuelta atrás.</p>
+<p>¿Ya borraste la carpeta a mano? Entonces esto hace que git se olvide de ella:</p>
+<pre><code>git worktree prune</code></pre>
+<p>La rama sigue ahí. Si su trabajo ya está integrado en otra, bórrala también. Claude Code pone “worktree-” delante del nombre:</p>
+<pre><code>git branch -d worktree-new-theme</code></pre>
+
+<h2>Cuándo lo hace Claude Code por ti</h2>
+<ul>
+<li>Si sales de una sesión y en su worktree no cambió nada, Claude Code lo borra solo. Si la sesión tiene nombre, pregunta antes.</li>
+<li>Si hay trabajo dentro, pregunta si quieres conservarlo o borrarlo. Los archivos ignorados, como <code>.env</code>, no cuentan como trabajo.</li>
+<li>Los que se crean sin conversación, con <code>claude -p</code>, no los borra nunca.</li>
+</ul>
+<p>Para que cada worktree nuevo reciba una copia de tu <code>.env</code>, añade al proyecto un archivo llamado <code>.worktreeinclude</code>, con un nombre en cada línea, como en un <code>.gitignore</code>.</p>
+
+<h2>Fuentes</h2>
+<ul>
+<li><a href="https://git-scm.com/docs/git-worktree">Git: worktree</a> (en inglés)</li>
+<li><a href="https://code.claude.com/docs/en/worktrees">Claude Code: Worktrees</a> (en inglés)</li>
+</ul>

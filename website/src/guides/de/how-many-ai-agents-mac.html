@@ -1,0 +1,50 @@
+---
+order: 4
+date: 2026-12-27
+title: Wie viele KI-Agenten schafft ein Mac gleichzeitig?
+heading: Wie viele KI-Coding-Agenten laufen auf einem Mac gleichzeitig?
+teaser: Auf einem Mac mit 16 GB: etwa vier leichte oder zwei, die Apps bauen oder Browser steuern.
+description: So viele Agenten von Claude Code oder Codex schafft ein Mac mit 8, 16, 24, 32 oder 48 GB Speicher. Mit der Rechnung für deinen Mac und Tipps für mehr Platz.
+promo: Die Antwort für deinen Mac, jetzt gerade
+promotext: {{name}} misst, was deine Agenten wirklich brauchen, und sagt dir, wie viele im Moment noch passen und ob der Speicher oder der Prozessor die Grenze ist.
+---
+<div class="answer"><p><strong>Kurz gesagt:</strong> Nimm den Speicher, der noch frei ist, wenn deine üblichen Apps offen sind, und teile ihn durch das, was ein Agent beim Arbeiten braucht. Das sind etwa 1,5&nbsp;GB für einen Agenten mit einem Dev-Server und 3&nbsp;GB oder mehr, wenn er iPhone-Apps baut oder einen Browser steuert.</p></div>
+
+<h2>Was ein Agent braucht</h2>
+<p>Der Agent selbst ist klein. Auf unserem MacBook Air brauchte eine Sitzung von Claude Code beim Warten 110 bis 220&nbsp;MB und beim Arbeiten im Terminal etwa 280&nbsp;MB. Was er startet, ist nicht klein: Mit Dev-Server, Test-Runner, Browser und Hilfsprogrammen für die Programmiersprache kam eine Sitzung auf 3,2&nbsp;GB.</p>
+
+<h2>Wie viele passen</h2>
+<p>Hier ist eingerechnet, dass neben macOS ein Browser und ein Editor laufen und 5&nbsp;% des Speichers frei bleiben.</p>
+<div class="scroll"><table>
+<thead><tr><th>Speicher des Mac</th><th class="n">Von deinen Apps belegt</th><th class="n">Agenten mit je 1,5&nbsp;GB</th><th class="n">Agenten mit je 3&nbsp;GB</th></tr></thead>
+<tbody>
+<tr><td>8&nbsp;GB</td><td class="n">5,5&nbsp;GB</td><td class="n">1</td><td class="n">0</td></tr>
+<tr><td>16&nbsp;GB</td><td class="n">8&nbsp;GB</td><td class="n">4</td><td class="n">2</td></tr>
+<tr><td>24&nbsp;GB</td><td class="n">9&nbsp;GB</td><td class="n">9</td><td class="n">4</td></tr>
+<tr><td>32&nbsp;GB</td><td class="n">10&nbsp;GB</td><td class="n">13</td><td class="n">6</td></tr>
+<tr><td>48&nbsp;GB</td><td class="n">12&nbsp;GB</td><td class="n">22</td><td class="n">11</td></tr>
+</tbody></table></div>
+<p>Bei leichten Agenten ist ab 24&nbsp;GB der Prozessor die Grenze. Ein Agent, der baut oder testet, beschäftigt im Schnitt anderthalb Kerne. 10 Kerne reichen also für 6 gleichzeitig. Mehr geht auch, nur langsamer.</p>
+
+<h2>So rechnest du es für deinen Mac aus</h2>
+<ol>
+<li>Öffne die Apps, die du immer offen hast, aber keine Agenten.</li>
+<li>Lies in der Aktivitätsanzeige unter „Speicher“ ab, was bei „Speicher (belegt)“ steht.</li>
+<li>Zieh das von 95&nbsp;% deines Speichers ab und teile den Rest durch 1,5 oder durch 3.</li>
+</ol>
+<p>Ein Beispiel mit 16&nbsp;GB, von denen 8&nbsp;GB belegt sind: 15,2 minus 8 ist 7,2, und 7,2 geteilt durch 1,5 ist 4,8. Also vier.</p>
+
+<h2>Daran merkst du, dass es zu viele sind</h2>
+<ul>
+<li>Der Speicherdruck in der Aktivitätsanzeige ist gelb oder rot.</li>
+<li>Der Swap wächst innerhalb einer Stunde um mehrere Gigabyte.</li>
+<li>Beim Tippen hakt es, oder der Mac wird heiß und die Agenten brauchen länger als sonst.</li>
+</ul>
+
+<h2>So schaffst du Platz für einen mehr</h2>
+<ul>
+<li><strong>Fertige Agenten schließen.</strong> Sie behalten sonst ihren Speicher, und <code>claude --resume</code> holt den Chat zurück, wann immer du ihn brauchst.</li>
+<li><strong>Test-Runner bremsen.</strong> Vitest und Jest nutzen normalerweise die meisten deiner Kerne. Für einen Agenten reicht <code>--maxWorkers=2</code>.</li>
+<li><strong>Stoppen, was übrig ist.</strong> Server aus geschlossenen Sitzungen belegen weiter Speicher. <a href="/guides/port-already-in-use-mac/">Du findest sie über ihre Ports.</a></li>
+<li><strong>Docker beenden, wenn es nichts zu tun hat.</strong> Seine virtuelle Maschine kann mehrere Gigabyte belegen, auch wenn gar kein Container läuft.</li>
+</ul>

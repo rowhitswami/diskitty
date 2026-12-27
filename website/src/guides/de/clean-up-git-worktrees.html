@@ -1,0 +1,48 @@
+---
+order: 6
+date: 2026-12-27
+title: Wie räume ich Git-Worktrees auf, die Agenten zurücklassen?
+heading: Git-Worktrees von Claude Code und anderen Agenten löschen
+teaser: Erst drei Dinge prüfen, dann löschen. Der Branch und seine Commits bleiben.
+description: Agenten lassen Kopien deines Projekts in .claude/worktrees liegen. So findest du sie, prüfst sie auf Arbeit ohne Commit, löschst sie und behältst deine .env.
+promo: Fertige Kopien, sicher weggelegt
+promotext: {{name}} weiß, wann ein Agent mit seiner Kopie fertig ist, und lässt Kopien mit ungesicherter Arbeit in Ruhe. Private Dateien wie .env hebt die App auf, und 30 Tage lang kann sie die ganze Kopie zurückholen.
+---
+<div class="answer"><p><strong>Kurz gesagt:</strong> Liste im Ordner deines Projekts die Worktrees auf und lösch dann die, die du nicht mehr brauchst. Liegt in einem noch Arbeit ohne Commit, weigert sich Git.</p>
+<pre><code>git worktree list
+git worktree remove .claude/worktrees/new-theme</code></pre></div>
+
+<h2>Was Worktrees sind</h2>
+<p>Ein Worktree ist ein zweiter Ordner desselben Projekts, mit einem eigenen Branch. Agenten nutzen Worktrees, damit mehrere arbeiten können, ohne sich in die Quere zu kommen. Mit <code>claude --worktree</code> legt Claude Code sie unter <code>.claude/worktrees</code> in deinem Projekt an. Jeder kann seine eigenen <code>node_modules</code> und Build-Dateien haben, und genau die kosten Platz.</p>
+
+<h2>Bevor du einen löschst</h2>
+<p><strong>1. Dateien ohne Commit.</strong> Dieser Befehl zeigt geänderte und neue Dateien, und auch die, die Git ignoriert:</p>
+<pre><code>git -C .claude/worktrees/new-theme status --short --ignored</code></pre>
+<p>Zeilen mit <code>!!</code> sind ignorierte Dateien. Achte dort auf <code>.env</code> und auf lokale Datenbanken. Git zählt sie nicht als Arbeit ohne Commit und warnt dich deshalb nicht.</p>
+<p><strong>2. Commits, die es nur hier gibt.</strong> Dieser Befehl zeigt Commits, die online noch nirgends liegen:</p>
+<pre><code>git log --branches --not --remotes --oneline</code></pre>
+<p>Sie bleiben in deinem Projekt, auch wenn der Worktree weg ist, denn der Branch bleibt. Es gibt sie aber weiterhin nur auf deinem Mac.</p>
+<p><strong>3. Ein Agent, der noch darin arbeitet.</strong> Dieser Befehl zeigt Programme, die in dem Ordner laufen. Erscheint nichts, ist niemand da:</p>
+<pre><code>lsof -d cwd | grep new-theme</code></pre>
+
+<h2>Den Worktree löschen</h2>
+<pre><code>git worktree remove .claude/worktrees/new-theme</code></pre>
+<p>Gibt es geänderte oder neue Dateien, weigert sich Git. Mit <code>--force</code> löschst du den Worktree trotzdem, mitsamt diesen Dateien, und dann gibt es kein Zurück.</p>
+<p>Hast du den Ordner schon von Hand gelöscht? Dann sorgt dieser Befehl dafür, dass Git ihn vergisst:</p>
+<pre><code>git worktree prune</code></pre>
+<p>Der Branch ist immer noch da. Ist seine Arbeit schon gemergt, lösch ihn auch. Claude Code setzt „worktree-“ vor seinen Namen:</p>
+<pre><code>git branch -d worktree-new-theme</code></pre>
+
+<h2>Wann Claude Code das selbst macht</h2>
+<ul>
+<li>Ist der Worktree unverändert, wenn du die Sitzung verlässt, löscht Claude Code ihn von selbst. Hat die Sitzung einen Namen, fragt es vorher.</li>
+<li>Liegt noch Arbeit darin, fragt es, ob er bleiben oder weg soll. Ignorierte Dateien wie <code>.env</code> zählen nicht als Arbeit.</li>
+<li>Nach Läufen ohne Gespräch, also mit <code>claude -p</code>, wird nie aufgeräumt.</li>
+</ul>
+<p>Soll jeder neue Worktree eine Kopie deiner <code>.env</code> bekommen, leg im Projekt eine Datei namens <code>.worktreeinclude</code> an, mit einem Namen pro Zeile, genau wie in einer <code>.gitignore</code>.</p>
+
+<h2>Quellen</h2>
+<ul>
+<li><a href="https://git-scm.com/docs/git-worktree">Git: worktree</a></li>
+<li><a href="https://code.claude.com/docs/en/worktrees">Claude Code: Worktrees</a></li>
+</ul>

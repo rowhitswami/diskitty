@@ -1,0 +1,66 @@
+# Work on Fullpurr
+
+Thank you for helping. Small fixes can go straight into a pull request. For anything larger, please [open an issue](https://github.com/rowhitswami/fullpurr/issues) first, so nobody builds something that doesn't fit.
+
+## The easiest ways to help
+- **Correct a translation.** No native speaker has checked the German, Spanish, French, Portuguese, Japanese, Korean and Chinese texts yet. The app's are in `Texts/Localizable.xcstrings`, the website's in `website/src/text` and `website/src/guides`.
+- **Tell us about an agent** it doesn't recognize, or shows the wrong way.
+- **Try it on another Mac**, above all one with an Intel chip, or with macOS 14 or 15.
+
+## Build and test
+You need Apple's command line tools, version 26 or later. The app has no packages from others. The scripts for texts and the website need Node.
+
+```sh
+scripts/test.sh                # everything that must never go wrong, in throwaway folders
+scripts/build.sh --install     # builds it for this Mac, puts it into ~/Applications and opens it
+scripts/pictures.sh            # photographs every page with made-up data into dist/pictures
+scripts/measure.sh 60          # what the installed app takes, fails above the limits
+node scripts/texts.mjs         # collects the texts, says what is missing in which language
+node website/build.mjs         # makes website/dist
+node website/check.mjs         # looks for broken links, missing texts and leftovers
+```
+
+Please don't start the program with `swift run`: only the built app has what it needs to ask for permissions.
+
+| Folder | |
+|---|---|
+| `Sources/AppCore` | Everything that looks, decides, keeps and deletes. No windows, all of it tested |
+| `Sources/MenuApp` | The panel, the menu bar and the messages |
+| `Tests` | They make a home folder of their own and never touch a real one |
+| `Texts` | The words of the app in eight languages |
+| `scripts/pictures` | A made-up Mac, for pictures of the panel |
+| `website` | [fullpurr.rohitswami.com](https://fullpurr.rohitswami.com), built and published from `main` |
+
+[How it works](docs/how-it-works.md) explains the parts, [Design](docs/design.md) how it looks and speaks.
+
+## Rules the code must keep
+People trust this app with their work, so these come before any feature.
+
+1. Never remove work that exists nowhere else. Check again right before acting.
+2. Never force a program to quit. Ask it to stop, then say so if it didn't.
+3. Only delete what is on the fixed list in `Catalog.swift`, or finished copies of a project through `git worktree remove` without `--force`.
+4. Never follow a symbolic link out of the home folder.
+5. Save the present version before putting an older one back.
+6. Say only what was measured. Sizes are what someone really gets back.
+7. File names and contents never leave the Mac unlocked. No analytics.
+8. Claude's memory notes are never deleted.
+9. Always ask first. What tools can't make again is never ticked in advance.
+10. Never delete because of the Mac's date alone. It can be wrong. `SureDate` tells the time for that.
+
+A change that deletes, moves or stops something needs a test that shows what it leaves alone.
+
+## Traps we fell into
+- **Starting a tool:** use `Shell.run` or `Process.run(within:reading:input:)`. `waitUntilExit` can miss the end and then waits for ever, and a tool stops when nobody reads what it writes.
+- **Comparing folders:** use `URL.real`. The same folder can be written in several ways, such as `/tmp` and `/private/tmp`, or `Projects` and `projects`.
+- **Waiting:** count with `Uptime`, not with dates. Somebody may set the clock while you wait.
+- **Asking git:** use `Git.run`, which keeps the project from starting programs of its own.
+
+## Speed is part of the product
+It runs all day on Macs that are busy already. `scripts/measure.sh` fails if the installed app takes more than this with its panel closed: 0.5% of one core, 60 MB of memory, 15 MB on the disk.
+
+- What can't have changed isn't read again.
+- Git is only asked about projects in which something changed. macOS tells the app which ones.
+- Nothing is drawn while the panel is closed, except the menu bar when its number changes.
+
+## Licence
+Fullpurr is under the [GPL-3.0](LICENSE). What you contribute is, too.
