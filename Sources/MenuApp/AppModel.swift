@@ -492,9 +492,9 @@ final class AppModel {
     }
 
     /// A question of one step, such as putting a folder back.
-    private func single(_ title: String, _ note: String, _ button: String, _ name: String, _ detail: String, _ action: Action, id: String, origin: Page, result: String) -> Plan {
+    private func single(_ title: String, _ note: String, _ button: String, _ name: String, _ detail: String?, _ action: Action, id: String, origin: Page, result: String) -> Plan {
         Plan(title: title, note: note, button: button,
-             parts: [Category(id: id, name: name, note: detail, tier: .safe, measure: .none, items: [Item(id: id, name: name, detail: detail, bytes: 0, action: action)])],
+             parts: [Category(id: id, name: name, note: detail ?? "", tier: .safe, measure: .none, items: [Item(id: id, name: name, detail: detail, bytes: 0, action: action)])],
              origin: origin, result: result, working: id == "unpack" ? localized("Opening your backup") : localized("Putting it back"))
     }
 
@@ -533,7 +533,7 @@ final class AppModel {
 
     func unpack(code: String?, into parent: URL) async {
         guard let file else { return }
-        ask(single(localized("Opening your backup"), "", "", file.url.deletingPathExtension().lastPathComponent, localized("Into \(folderName(parent))"), .unpack(file.url, code: code, into: parent), id: "unpack", origin: .unpack, result: localized("Your backup is open")))
+        ask(single(localized("Opening your backup"), "", "", file.url.deletingPathExtension().lastPathComponent, nil, .unpack(file.url, code: code, into: parent), id: "unpack", origin: .unpack, result: localized("Your backup is open")))
         await perform()
     }
 

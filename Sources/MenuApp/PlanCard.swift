@@ -159,7 +159,7 @@ private struct PlanRow: View {
                 HStack(spacing: 8) {
                     CategoryPicture(id: part.id)
                     Text(part.name).layoutPriority(1)
-                    if part.items.count == 1, part.measure == .none { Text(part.items[0].detail ?? part.note).font(.small).foregroundStyle(Color.muted) }
+                    if part.items.count == 1, part.measure == .none, let detail { Text(detail).font(.small).foregroundStyle(Color.muted) }
                     Spacer(minLength: 0)
                     if let amount { Amount(amount) }
                     if !states.isEmpty { status(states).frame(width: 18) } else if canOpen { Arrow(isOpen: isOpen) }
@@ -186,7 +186,12 @@ private struct PlanRow: View {
         }
         .padding(.horizontal, Theme.reach)
         .modifier(Backdrop(leads: canOpen))
-        .help(listed([part.name, part.items.count == 1 ? part.items[0].detail ?? part.note : part.note]))
+        .help(listed([part.name, detail]))
+    }
+
+    private var detail: String? {
+        let words = part.items.count == 1 ? part.items[0].detail ?? part.note : part.note
+        return words.isEmpty ? nil : words
     }
 
     private var amount: String? {
