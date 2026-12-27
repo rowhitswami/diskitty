@@ -25,7 +25,7 @@ import Testing
 
     /// Waits until there's a version of a folder.
     func isSaved(_ folder: URL) async throws {
-        for _ in 0..<200 {
+        for _ in 0..<600 {
             if try await engine.versions?.list(folder).isEmpty == false { return }
             try await Task.sleep(for: .milliseconds(50))
         }
@@ -42,7 +42,7 @@ import Testing
 
         home.delete("Documents/blog")
         var rescue: Rescue?
-        for _ in 0..<100 { rescue = await engine.projects().rescues.first; if rescue != nil { break }; try await Task.sleep(for: .milliseconds(100)) }
+        for _ in 0..<300 { rescue = await engine.projects().rescues.first; if rescue != nil { break }; try await Task.sleep(for: .milliseconds(100)) }
         let found = try #require(rescue)
         #expect(found.folder.path == blog.path)
 

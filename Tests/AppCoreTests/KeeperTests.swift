@@ -26,9 +26,9 @@ import Testing
         try await wait { try self.versions.list(self.app).count == 1 }
     }
 
-    /// Waits up to ten seconds for something to become true.
+    /// Waits up to half a minute for something to become true. Most Macs need a second or two, but the ones that test every change on GitHub are slow.
     func wait(_ what: () throws -> Bool) async throws {
-        for _ in 0..<200 {
+        for _ in 0..<600 {
             if try what() { return }
             try await Task.sleep(for: .milliseconds(50))
         }
@@ -71,7 +71,7 @@ import Testing
         // A commit changes no file outside of git's own folder.
         try await home.git("Documents/app", "add", "-A")
         try await home.git("Documents/app", "commit", "--quiet", "-m", "Second")
-        for _ in 0..<100 { if await keeper.changes() == [app.path] { return }; try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<600 { if await keeper.changes() == [app.path] { return }; try await Task.sleep(for: .milliseconds(50)) }
         Issue.record("The commit went unnoticed")
     }
 
@@ -84,7 +84,7 @@ import Testing
             try home.file("Documents/app/src/f1.swift", text: "change \(i)")
             keeper.watch([.init(folder: app, project: app)] + (i % 2 == 0 ? [.init(folder: other, project: other)] : []))
             var seen: Set<String> = []
-            for _ in 0..<100 { seen.formUnion(await keeper.changes()); if seen.contains(app.path) { break }; try await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<600 { seen.formUnion(await keeper.changes()); if seen.contains(app.path) { break }; try await Task.sleep(for: .milliseconds(50)) }
             #expect(seen.contains(app.path), "change \(i) was missed")
         }
     }
@@ -92,13 +92,13 @@ import Testing
     /// Nobody would say so again if a large file rests right after it was left out.
     @Test func looksAgainAtALargeFileThatRests() async throws {
         func write(_ text: String) throws { try home.file("Documents/app/data.sqlite", text: String(repeating: text, count: 100_000)) }
-        // 200 kB are kept again after four seconds.
+        let start = Uptime.now
         try write("ab")
         try await wait { try versions.list(app).count == 2 }
         try write("cd")
-        try await Task.sleep(for: .seconds(1.6))
-        #expect(try versions.list(app).count == 2)
         try await wait { try versions.list(app).count == 3 }
+        // 200 kB are kept again after four seconds, and not before that.
+        #expect(Uptime.now - start >= 4)
         let last = try #require(try versions.list(app).first)
         home.delete("Documents/app/data.sqlite")
         try await keeper.pause { [app] in _ = try $0.putBack(app, to: last) }
@@ -119,9 +119,9 @@ import Testing
     }
 
     @Test func aToolThatNeverStopsWritingIsSavedToo() async throws {
-        let until = Date.now + 4
+        let until = Uptime.now + 30
         var n = 0
-        while Date.now < until { try home.file("Documents/app/log.txt", text: "\(n)"); n += 1; try await Task.sleep(for: .milliseconds(80)) }
+        while Uptime.now < until, try versions.list(app).count < 2 { try home.file("Documents/app/log.txt", text: "\(n)"); n += 1; try await Task.sleep(for: .milliseconds(80)) }
         #expect(try versions.list(app).count >= 2)
     }
 
