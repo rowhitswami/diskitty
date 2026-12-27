@@ -1,0 +1,145 @@
+# Tries the installed app with real presses, on macOS 26 and 15. Start it by hand in GitHub's Actions tab, above all before a release.
+# It deletes for real: caches, projects, the app's data and its key. So all of it is in here and not in a script, and it only runs on a Mac that GitHub throws away afterwards.
+name: Trial
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  trial:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 'Apple silicon, macOS 26', mac: macos-26, tools: /Library/Developer/CommandLineTools }
+          - { name: 'Intel, macOS 15', mac: macos-15-intel, tools: /Applications/Xcode_26*.app }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 30
+    steps:
+      - name: Never on a Mac that belongs to somebody
+        if: runner.environment != 'github-hosted'
+        run: exit 1
+      - uses: actions/checkout@v7
+      - name: Choose Apple's tools
+        run: echo "DEVELOPER_DIR=$(ls -d ${{ matrix.tools }} | sort -V | head -1)" | tee -a "$GITHUB_ENV"
+      - name: Something to clear, and a place for backups
+        run: |
+          mkdir -p ~/Library/Developer/Xcode/DerivedData/Blog-abc ~/Library/Developer/Xcode/UserData ~/.npm/_cacache ~/Backups
+          dd if=/dev/urandom of="$HOME/Library/Developer/Xcode/DerivedData/Blog-abc/big" bs=1m count=600
+          dd if=/dev/urandom of="$HOME/.npm/_cacache/big" bs=1m count=400
+          echo keep | tee ~/.npm/keep.txt > ~/Library/Developer/Xcode/UserData/keep.txt
+          defaults write app.fullpurr backupFolder "$HOME/Backups"
+      - run: swiftc -O .github/press.swift -o press && scripts/build.sh --install
+      - name: Every promise once
+        shell: bash {0}
+        run: |
+          [ "$RUNNER_ENVIRONMENT" = github-hosted ] || exit 1
+          fail=0 photos=0 data="$HOME/Library/Application Support/Fullpurr"
+          mkdir -p shots
+          part() { echo; echo "—— $1"; }
+          app() { pgrep -x Fullpurr | head -1; }
+          words() { ./press "$(app)"; }
+          press() { ./press "$(app)" "$@" || fail=1; }
+          photo() { photos=$((photos + 1)); screencapture -x "shots/$(printf %02d $photos)-$1.png"; }
+          check() { local what=$1; shift; if "$@" > /dev/null 2>&1; then echo "✔ $what"; else echo "✘ $what"; fail=1; fi; }
+          is_open() { words | grep -q "Agents,"; }
+          is_closed() { ! is_open; }
+          in_view() { check "All of the panel is on the screen" ./press "$(app)" --seen; }
+          # Waits until the panel shows this text.
+          sees() { for _ in $(seq "${2:-60}"); do words | grep -qF -- "$1" && return; sleep 1; done; echo "✘ Never saw “$1”, only:"; words; photo missing; fail=1; }
+          # Waits until there are so many versions of a project, for so many seconds at most.
+          versions() { sqlite3 -readonly "$data/Versions/index.db" "select count(*) from points p join folders f on f.id = p.folder where f.path like '%/Developer/$1'" 2> /dev/null || echo 0; }
+          kept() { local i; for i in $(seq "$3"); do [ "$(versions "$1")" -ge "$2" ] && break; sleep 1; done; check "Version $2 of $1 is there after $i s" test "$(versions "$1")" -ge "$2"; }
+          free() { df -m /System/Volumes/Data | awk 'NR == 2 { print $4 }'; }
+
+          part "macOS $(sw_vers -productVersion), $(uname -m): the first start"
+          sees "Check my Mac"; in_view; photo welcome
+          press "Check my Mac"; sees "Check again"
+          for page in Memory Processor Disk Backup Agents; do press "$page,"; sleep 1.5; photo "$page"; done
+
+          part "Clearing"
+          before=$(free)
+          press "Disk,"; sees "Clear "; press "Clear "; sees "This is permanent"; photo clear
+          press "Clear "; sees "cleared" 120; photo cleared
+          check "The build files are gone" test ! -e ~/Library/Developer/Xcode/DerivedData/Blog-abc/big
+          check "The npm cache is gone" test ! -e ~/.npm/_cacache/big
+          check "What was next to them is still there" test -e ~/.npm/keep.txt -a -e ~/Library/Developer/Xcode/UserData/keep.txt
+          check "$(($(free) - before)) MB more are free" test $(($(free) - before)) -gt 800
+          press "Done"
+
+          part "An agent breaks a project"
+          blog=~/Developer/blog; me=(git -c user.name=Sam -c user.email=sam@example.com -C "$blog")
+          mkdir -p "$blog/src"; for i in $(seq 20); do echo "file $i" > "$blog/src/$i.txt"; done
+          "${me[@]}" init -q -b main; "${me[@]}" add -A; "${me[@]}" commit -q -m First
+          # Git doesn't know these two, so it couldn't bring them back.
+          echo "KEY=1" > "$blog/.env"; echo draft > "$blog/draft.md"
+          sees "Check again"; press "Check again"; kept blog 1 90; cp -R "$blog" before
+          rm "$blog/src/1.txt" "$blog/src/2.txt"; echo broken > "$blog/src/3.txt"; echo new > "$blog/src/new.txt"; echo "KEY=2" > "$blog/.env"
+          kept blog 2 150
+          press "Backup,"; sees blog; press blog; sees "Go back to"; photo project
+          press "Go back to"; sees "is saved first"; photo go-back
+          press "Go back"; sees "as it was"
+          check "It's as it was before" diff -r --exclude=.git before "$blog"
+          press "Done"; sees "Earlier versions"
+
+          part "It's deleted while its page is open"
+          rm -rf "$blog"; sees "Put back" 40; photo deleted
+          press "Put back"; sees "It will be as it was"; press "Put back"; sees "AXButton  Done"
+          check "All of it is back" diff -r --exclude=.git before "$blog"
+          check "So is its git history" "${me[@]}" log
+          press "Done"
+
+          part "A backup"
+          press "Backup,"; sees "Back up "; press "Back up "; sees "AXButton  Done" 90; photo backed-up
+          press "Done"; sleep 1
+          file=$(find ~/Backups -name "blog*.fullpurr" | head -1)
+          check "Nobody can read it" test -s "$file" -a "$(strings "$file" | grep -c "KEY=1")" = 0
+          press "Save your recovery code"; sees "Your recovery code"; photo code
+          code=$(words | grep -oE "([A-Z0-9]{4}-){6}[A-Z0-9]{4}" | head -1)
+          press "saved it"; sleep 1
+
+          part "A new Mac, with nothing but the backup and the code"
+          pkill -x Fullpurr; sleep 2
+          security delete-generic-password -s app.fullpurr > /dev/null
+          # Versions are locked, so that nothing deletes them by mistake.
+          chflags -R nouchg "$data"; rm -rf "$data" "$blog"; defaults delete app.fullpurr
+          open "$file"; sees "Recovery code"; in_view; photo open-backup
+          press --type "$(echo "$code" | tr A-Z a-z)"; sleep 1
+          press "Open backup"; sees "Your backup is open"; photo opened
+          opened=$(find ~/Documents -maxdepth 1 -name "blog*" | head -1)
+          check "Everything is in it" diff -r --exclude=.git before "${opened:-/nowhere}"
+          check "With its git history" git -C "${opened:-/nowhere}" log
+          press "Done"
+
+          part "An agent starts in a new project, and nobody opens the panel"
+          sees "Check my Mac"; press "Check my Mac"; sees "Check again"; sleep 5; press --key 53
+          mkdir -p ~/Developer/fresh; echo first > ~/Developer/fresh/idea.md; git -C ~/Developer/fresh init -q
+          # Only the name of an agent it knows. It counts when it runs in a terminal.
+          echo 'int sleep(int); int main() { sleep(900); }' | cc -x c - -o aider
+          (cd ~/Developer/fresh && exec script -q /dev/null "$OLDPWD/aider" < /dev/null > /dev/null) &
+          kept fresh 1 40
+          pkill -x aider
+
+          part "Keys, clicks and VoiceOver"
+          pkill -x Fullpurr; sleep 1
+          # ⌃⌥P
+          defaults write app.fullpurr shortcut -data "$(printf '{"key":35,"modifiers":786432,"title":"⌃⌥P"}' | xxd -p | tr -d '\n')"
+          open -g ~/Applications/Fullpurr.app; sleep 5
+          check "It starts without its panel" is_closed
+          press --key 35 co; sleep 2; check "The keys open the panel" is_open; in_view
+          press --key 35 co; sleep 2; check "The keys close it" is_closed
+          press --item press; sleep 2; check "VoiceOver opens it" is_open; in_view
+          press --key 53; sleep 2; check "Escape closes it" is_closed
+          press --item left; sleep 2; check "A click opens it" is_open; in_view
+          press --item left; sleep 2; check "A click closes it" is_closed
+          (press --item right; sleep 2; photo menu; press --key 53)
+
+          part "At rest"
+          sleep 20; scripts/measure.sh 30 || fail=1
+          check "It never crashed" eval '! ls ~/Library/Logs/DiagnosticReports | grep -i fullpurr'
+          exit $fail
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.mac }}
+          path: shots

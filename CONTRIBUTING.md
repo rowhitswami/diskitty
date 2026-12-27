@@ -22,6 +22,8 @@ node website/check.mjs         # looks for broken links, missing texts and lefto
 
 Please don't start the program with `swift run`: only the built app has what it needs to ask for permissions.
 
+Before a release, start **Trial** in GitHub's Actions tab. It tries the installed app with real presses on macOS 26 and 15: it clears, breaks a project and puts it back, and opens a backup on a "new Mac". All of that is real, so its steps are only for the Macs that GitHub throws away afterwards. Never run them on yours.
+
 | Folder | |
 |---|---|
 | `Sources/AppCore` | Everything that looks, decides, keeps and deletes. No windows, all of it tested |
