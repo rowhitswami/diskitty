@@ -14,6 +14,7 @@ import Testing
         var agents: [AgentSession] = []
         var leftovers: [Program] = []
         var list = ProjectList()
+        var apps: [AppUsage] = []
         /// How often the projects were looked at.
         var looks = 0
     }
@@ -33,7 +34,7 @@ import Testing
         let mac = mac
         return AppModel(preferences: Preferences(store: store), services: Services(
             space: { DiskSpace(total: 494_000_000_000, free: mac.free) }, memory: { mac.memory }, processor: { mac.processor }, load: { 1 },
-            apps: { [] }, quit: { _ in true }, agents: { AgentScan(sessions: mac.agents, leftovers: mac.leftovers, foldersInUse: []) }, show: { _ in },
+            apps: { mac.apps }, quit: { _ in true }, agents: { AgentScan(sessions: mac.agents, leftovers: mac.leftovers, foldersInUse: []) }, show: { _ in },
             projects: { _ in mac.looks += 1; return mac.list }, detail: { _ in ProjectDetail() }, dismiss: { _ in }, code: { nil }, opens: { _ in true },
             scan: { _, _ in [] }, upkeep: { _ in }, versionSize: { 0 }, deleteVersions: {}, perform: { _, _, _, _ in [] }), store: store)
     }
@@ -178,6 +179,24 @@ import Testing
         store.set(["nonsense"], forKey: "menuBarNumbers")
         let look = MenuBarLook(model())
         #expect(look.icon == .memory && look.entries.isEmpty && look.image().size.width >= 16)
+    }
+
+    // MARK: Which apps it lists
+
+    /// Found on a Mac that had just started: nothing was big, and the page stayed empty.
+    @Test func listsTheBiggestAppsEvenIfNoneIsBig() async {
+        func app(_ name: String, _ megabytes: Int64) -> AppUsage { AppUsage(id: name, name: name, bundlePath: "/Applications/\(name).app", pid: 1, bytes: megabytes << 20, load: 0, processes: 1, guests: []) }
+        mac.memory = MemorySnapshot(total: 16 << 30, used: 15_800_000_000, swap: 2 << 30, pressure: .critical)
+        let model = model()
+        model.sample()
+        mac.apps = [app("Notes", 60), app("Mail", 150), app("Music", 90), app("Clock", 20)]
+        await model.refreshApps()
+        #expect(model.apps.map(\.name) == ["Mail", "Music", "Notes"])
+        #expect(model.needs.contains { $0.kind == .memory } && !model.needs.contains { $0.detail.contains("Mail") }, "quitting it wouldn't help")
+        mac.apps.append(app("Browser", 900))
+        await model.refreshApps()
+        #expect(model.apps.map(\.name) == ["Browser"])
+        #expect(model.needs.contains { $0.kind == .memory && $0.detail.contains("Browser") })
     }
 
     // MARK: Where it opens

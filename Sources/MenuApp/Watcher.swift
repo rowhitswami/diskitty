@@ -114,7 +114,7 @@ final class Watcher {
         case .tight: localized("Memory is running low")
         case .swapHigh: localized("Swap has reached \(formatMemory(memory.swap))")
         }
-        let top = model.apps.filter(\.canQuit).prefix(2).map { "\($0.name) (\(formatMemory($0.bytes)))" }
+        let top = model.bigApps.filter(\.canQuit).prefix(2).map { "\($0.name) (\(formatMemory($0.bytes)))" }
         let body = top.isEmpty ? localized("Quit something you’re not using.") : localized("Using the most: \(together(top)). Quit what you’re not using.")
         await notify(.memory, title, body)
         model.needsAttention = true

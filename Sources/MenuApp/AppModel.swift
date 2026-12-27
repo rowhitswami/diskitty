@@ -297,8 +297,12 @@ final class AppModel {
     var agentMemory: Int64 { (agents ?? []).reduce(0) { $0 + $1.memory } }
     /// From 0 to 1, like the whole processor.
     var agentLoad: Double { min((agents ?? []).reduce(0) { $0 + $1.load } / cores, 1) }
-    /// The biggest users of memory and of the processor.
-    var apps: [AppUsage] { Array(allApps.filter { $0.bytes >= 200 << 20 }.sorted { ($1.bytes, $0.id) < ($0.bytes, $1.id) }.prefix(8)) }
+    private var byMemory: [AppUsage] { allApps.sorted { ($1.bytes, $0.id) < ($0.bytes, $1.id) } }
+    /// The biggest users of memory, as far as it's worth quitting them.
+    var bigApps: [AppUsage] { Array(byMemory.filter { $0.bytes >= 200 << 20 }.prefix(8)) }
+    /// What the page lists. Right after the Mac has started nothing is big yet, and an empty page would look broken.
+    var apps: [AppUsage] { bigApps.isEmpty ? Array(byMemory.prefix(3)) : bigApps }
+    /// The biggest users of the processor.
     var busiest: [AppUsage] { Array(allApps.filter { $0.load / cores >= 0.005 }.sorted { ($1.load, $0.id) < ($0.load, $1.id) }.prefix(8)) }
 
     var working: [AgentSession] { (agents ?? []).filter { $0.state == .working } }
@@ -330,7 +334,7 @@ final class AppModel {
             needs.append(Need(kind: .disk, title: health.disk == .act ? localized("Only \(formatBytes(space.free)) left on this Mac") : grown ?? "", detail: health.disk == .act ? clearable > 0 ? localized("\(formatBytes(clearable)) can be cleared") : localized("Look for large files to move") : growth.map { localized("Since \(formatDay($0.since))") } ?? "", level: health.disk))
         }
         if max(health.memory, health.swap) > .ok {
-            let top = apps.first { $0.canQuit }
+            let top = bigApps.first { $0.canQuit }
             let title = health.memory == .act ? localized("Memory has run out") : health.swap == .act ? localized("Swap is high") : health.memory == .watch ? localized("Memory is getting tight") : localized("Swap is growing")
             needs.append(Need(kind: .memory, title: title, detail: top.map { localized("\($0.name) uses \(formatMemory($0.bytes))") } ?? localized("Quit something you’re not using"), level: max(health.memory, health.swap)))
         }
