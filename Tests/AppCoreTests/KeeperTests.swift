@@ -65,6 +65,44 @@ import Testing
         try await eventually { await keeper.changes() == [app.path] }
     }
 
+    /// A copy may be anywhere, even where a build writes thousands of files that don't matter.
+    @Test func hearsACopyInsideABuildFolder() async throws {
+        let copy = app.appending(path: "node_modules/copy")
+        func build() throws { for i in 0..<40 { try home.file("Documents/app/node_modules/p\(i)/index.js", text: "\(Uptime.now)"); try home.file("Documents/app/dist/p\(i)/out.js", text: "\(Uptime.now)") } }
+        try build()
+        try home.file("Documents/app/node_modules/copy/a.txt", text: "1")
+        keeper.watch([.init(folder: app, project: app, ignored: ["dist"]), .init(folder: copy, project: app)])
+        try await settle()
+        try build()
+        try await Task.sleep(for: .seconds(1.8))
+        #expect(await keeper.changes().isEmpty)
+        try build()
+        try home.file("Documents/app/node_modules/copy/a.txt", text: "2")
+        try await eventually { await keeper.changes() == [copy.path] }
+        try build()
+        try home.file("Documents/app/src/f1.swift", text: "changed")
+        try await eventually { await keeper.changes() == [app.path] }
+        // From now on one of the two folders is somebody's work.
+        keeper.watch([.init(folder: app, project: app), .init(folder: copy, project: app)])
+        try build()
+        try await eventually { await keeper.changes() == [app.path] }
+    }
+
+    @Test func leavesCopiesAloneWhenTheirProjectChanges() async throws {
+        let copy = app.appending(path: "copies/one")
+        try home.file("Documents/app/copies/one/a.txt", text: "1")
+        keeper.watch([.init(folder: app, project: app), .init(folder: copy, project: app)])
+        try await eventually { try versions.list(copy).count == 1 }
+        try await settle()
+        try home.file("Documents/app/README.md", text: "changed")
+        try await eventually { await keeper.changes() == [app.path] }
+        // A folder that moves takes along what's inside, and macOS only says so about the one it was in.
+        let new = app.appending(path: "moved/one")
+        try home.fm.moveItem(at: app.appending(path: "copies"), to: app.appending(path: "moved"))
+        try await eventually { try !versions.list(new).isEmpty }
+        #expect(losses.all.isEmpty)
+    }
+
     @Test func missesNothingWhileItStartsWatchingMore() async throws {
         _ = await keeper.changes()
         try await home.project("Documents/other", online: false)

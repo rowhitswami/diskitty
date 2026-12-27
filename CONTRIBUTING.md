@@ -5,7 +5,7 @@ Thank you for helping. Small fixes can go straight into a pull request. For anyt
 ## The easiest ways to help
 - **Correct a translation.** No native speaker has checked the German, Spanish, French, Portuguese, Japanese, Korean and Chinese texts yet. The app's are in `Texts/Localizable.xcstrings`, the website's in `website/src/text` and `website/src/guides`.
 - **Tell us about an agent** it doesn't recognize, or shows the wrong way.
-- **Try it on another Mac**, above all one with an Intel chip, or with macOS 14 or 15.
+- **Try it on another Mac**, above all one with an Intel chip, or with macOS 14 or 15. GitHub's Macs build and open every change, also on Intel with macOS 15, but nobody has used it there for a whole day yet.
 
 ## Build and test
 You need Apple's command line tools, version 26 or later. The app has no packages from others. The scripts for texts and the website need Node.
@@ -60,6 +60,7 @@ It runs all day on Macs that are busy already. `scripts/measure.sh` fails if the
 
 - What can't have changed isn't read again.
 - Git is only asked about projects in which something changed. macOS tells the app which ones.
+- A build changes thousands of folders that don't matter, and macOS reports each. Finding that out has to cost next to nothing.
 - Nothing is drawn while the panel is closed, except the menu bar when its number changes.
 
 ## Licence

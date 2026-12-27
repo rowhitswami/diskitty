@@ -161,7 +161,12 @@ struct LevelChart: View {
             var path = Path()
             let values = levels.count == 1 ? [levels[0], levels[0]] : levels
             guard values.count > 1 else { return path }
-            let points = values.enumerated().map { i, v in CGPoint(x: rect.width * CGFloat(i) / CGFloat(values.count - 1), y: 1 + (rect.height - 1) * (1 - min(max(v / top, 0), 1))) }
+            // In small steps, because older compilers give up on all of it at once.
+            let step = rect.width / CGFloat(values.count - 1)
+            let points = values.enumerated().map { i, value -> CGPoint in
+                let share = CGFloat(min(max(value / top, 0), 1))
+                return CGPoint(x: CGFloat(i) * step, y: 1 + (rect.height - 1) * (1 - share))
+            }
             path.move(to: points[0])
             // Curves through the midpoints, so the line is smooth but never overshoots a reading.
             for (a, b) in zip(points, points.dropFirst()) {
@@ -188,8 +193,9 @@ struct PulseChart: View {
         Canvas { context, size in
             for (i, level) in levels.enumerated() {
                 // The root makes a small load visible next to a large one.
-                let height = max(2, size.height * min(max(level, 0), 1).squareRoot())
-                context.fill(Path(roundedRect: CGRect(x: Double(i) * 3.5, y: (size.height - height) / 2, width: 2, height: height), cornerRadius: 1), with: .color(.ink.opacity(isBusy ? 0.85 : 0.3)))
+                let height = max(2, size.height * CGFloat(min(max(level, 0), 1).squareRoot()))
+                let bar = CGRect(x: CGFloat(i) * 3.5, y: (size.height - height) / 2, width: 2, height: height)
+                context.fill(Path(roundedRect: bar, cornerRadius: 1), with: .color(.ink.opacity(isBusy ? 0.85 : 0.3)))
             }
         }
         .frame(width: 3.5 * CGFloat(Pulse.count) - 1.5, height: 16)

@@ -69,7 +69,8 @@ public struct Git: Sendable {
             let own = stride(from: 0, to: list.count - 1, by: 2).filter { ["local", "worktree"].contains(list[$0]) }
                 .map { list[$0 + 1].split(separator: "\n", maxSplits: 1).map(String.init) }.filter { !$0.isEmpty }
             // Git LFS can be told to run programs of its own. Then it's no better than any other filter.
-            let isPlainLFS = !own.contains { ["lfs.extension.", "lfs.customtransfer.", "lfs.standalonetransferagent"].contains(where: $0[0].hasPrefix) }
+            let programs = ["lfs.extension.", "lfs.customtransfer.", "lfs.standalonetransferagent"]
+            let isPlainLFS = !own.contains { entry in programs.contains { entry[0].hasPrefix($0) } }
             return own.flatMap { entry -> [Setting] in
                 let key = entry[0]
                 guard key.hasPrefix("filter."), let kind = key.split(separator: ".").last, ["clean", "smudge", "process"].contains(kind),

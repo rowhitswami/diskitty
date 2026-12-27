@@ -42,7 +42,9 @@ public final class VersionKeeper: @unchecked Sendable {
     private let rest: Double
     private let turn: TimeInterval
     private let queue = DispatchQueue(label: "app.versions", qos: .utility, autoreleaseFrequency: .workItem)
-    private var states: [String: State] = [:]
+    private var states: [String: State] = [:] { didSet { dull = [] } }
+    /// Folders something was reported from that doesn't matter, as macOS writes them.
+    private var dull: [[CChar]] = []
     private var watched: Set<String> = []
     private var stream: FSEventStreamRef?
     /// The last thing macOS reported, so nothing is missed while the stream is opened again.
@@ -92,6 +94,7 @@ public final class VersionKeeper: @unchecked Sendable {
     public func watch(_ targets: [Target]) {
         queue.async { [self] in
             let wanted = Dictionary(targets.map { ($0.folder.path, $0) }, uniquingKeysWith: { a, _ in a })
+            dull = []
             for (path, state) in states where wanted[path] == nil {
                 // A folder that's gone isn't found any more. Its last version still has to say so.
                 if FileManager.default.fileExists(atPath: path) { state.next?.cancel(); states[path] = nil } else if state.waitingSince == nil { change(path, after: 0) }
@@ -217,15 +220,12 @@ public final class VersionKeeper: @unchecked Sendable {
         var context = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(link).toOpaque(),
                                            retain: { UnsafeRawPointer(Unmanaged<Link>.fromOpaque($0!).retain().toOpaque()) },
                                            release: { Unmanaged<Link>.fromOpaque($0!).release() }, copyDescription: nil)
-        let flags = FSEventStreamCreateFlags(kFSEventStreamCreateFlagUseCFTypes | kFSEventStreamCreateFlagWatchRoot)
+        let flags = FSEventStreamCreateFlags(kFSEventStreamCreateFlagWatchRoot)
         if last == FSEventStreamEventId(kFSEventStreamEventIdSinceNow) { last = FSEventsGetCurrentEventId() }
-        stream = FSEventStreamCreate(nil, { _, info, _, paths, flags, _ in
-            guard let info else { return }
-            guard let keeper = Unmanaged<Link>.fromOpaque(info).takeUnretainedValue().keeper else { return }
-            for (i, path) in (unsafeBitCast(paths, to: NSArray.self) as? [String] ?? []).enumerated() {
-                // Only says that everything from before has been told.
-                if flags[i] & FSEventStreamEventFlags(kFSEventStreamEventFlagHistoryDone) == 0 { keeper.changed(path) }
-            }
+        stream = FSEventStreamCreate(nil, { _, info, count, paths, flags, _ in
+            guard let info, let keeper = Unmanaged<Link>.fromOpaque(info).takeUnretainedValue().keeper else { return }
+            let paths = paths.assumingMemoryBound(to: UnsafePointer<CChar>.self)
+            keeper.changed((0..<count).lazy.map { (paths[$0], Int(flags[$0])) })
         }, &context, Array(outer) as CFArray, last, 1, flags)
         guard let stream else { watched = []; return }
         FSEventStreamSetDispatchQueue(stream, queue)
@@ -237,17 +237,34 @@ public final class VersionKeeper: @unchecked Sendable {
         watched = []
     }
 
-    /// `path` is the folder in which something changed.
-    private func changed(_ path: String) {
-        let path = path.hasSuffix("/") ? String(path.dropLast()) : path
-        // When too much happens at once, macOS only says that something changed somewhere below.
-        for below in states.keys where below.hasPrefix(path + "/") { touched.insert(below); change(below, after: quiet) }
-        // The deepest folder that holds it: copies can be inside their project.
-        guard let owner = states.keys.filter({ path == $0 || path.hasPrefix($0 + "/") }).max(by: { $0.count < $1.count }), let state = states[owner] else { return }
-        let inside = path.dropFirst(owner.count + 1)
-        let parts = inside.split(separator: "/").map(String.init)
-        if parts.contains(where: Rebuildable.always.contains) || state.target.ignored.contains(where: { inside == $0 || inside.hasPrefix($0 + "/") }) { return }
-        touched.insert(owner)
-        change(owner, after: quiet)
+    /// The folders in which something changed. A build reports thousands, so most of them have to cost next to nothing.
+    private func changed(_ reports: some Sequence<(path: UnsafePointer<CChar>, flags: Int)>) {
+        // What one report from a folder led to holds for the others from there.
+        var known = dull, found: Set<String> = []
+        for (raw, flags) in reports where !known.contains(where: { strncmp(raw, $0, $0.count) == 0 }) {
+            // Only says that everything from before has been told.
+            if flags & kFSEventStreamEventFlagHistoryDone != 0 { continue }
+            var path = String(cString: raw)
+            if path.hasSuffix("/") { path.removeLast() }
+            // When too much happens at once, macOS only says that something changed somewhere below. And a folder that's moved takes along what's inside.
+            let isVague = flags & kFSEventStreamEventFlagMustScanSubDirs != 0
+            for below in states.keys where below.hasPrefix(path + "/") && (isVague || !FileManager.default.fileExists(atPath: below)) { found.insert(below) }
+            // The deepest folder that holds it: copies can be inside their project.
+            guard let owner = states.keys.filter({ path == $0 || path.hasPrefix($0 + "/") }).max(by: { $0.count < $1.count }), let state = states[owner] else { continue }
+            let inside = path.dropFirst(owner.count + 1)
+            let parts = inside.split(separator: "/").map(String.init)
+            let madeAgain = parts.firstIndex(where: Rebuildable.always.contains).map { parts[...$0].joined(separator: "/") }
+                ?? state.target.ignored.first { inside == $0 || inside.hasPrefix($0 + "/") }
+            if madeAgain == nil { found.insert(owner) }
+            let folder = owner + "/" + (madeAgain.map { $0 + "/" } ?? "")
+            // Another watched folder inside has to be told apart.
+            if states.keys.contains(where: { $0.hasPrefix(folder) }) { continue }
+            known.append(folder.utf8CString.dropLast())
+            if madeAgain != nil { dull = (dull + [folder.utf8CString.dropLast()]).suffix(16) }
+        }
+        for path in found {
+            touched.insert(path)
+            change(path, after: quiet)
+        }
     }
 }
