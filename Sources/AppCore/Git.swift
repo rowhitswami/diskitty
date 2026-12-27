@@ -83,6 +83,31 @@ public struct Git: Sendable {
         }
     }
 
+    /// What git said a moment ago, for whoever asks the same again. Each answer is given once more and then forgotten.
+    private final class Answers: @unchecked Sendable {
+        private let questions: Set<[String]>
+        private var known: [[String]: Output] = [:]
+        private let lock = NSLock()
+
+        init(_ questions: Set<[String]>) { self.questions = questions }
+
+        func take(_ folder: URL, _ question: [String]) -> Output? { lock.withLock { known.removeValue(forKey: [folder.path] + question) } }
+
+        func keep(_ answer: Output, _ folder: URL, _ question: [String]) {
+            guard answer.ok, questions.contains(question) else { return }
+            lock.withLock { known[[folder.path] + question] = answer }
+        }
+    }
+
+    private var answers: Answers?
+
+    /// Only for a single look at the projects, in which these questions come twice.
+    func asking(once questions: [[String]]) -> Git {
+        var git = self
+        git.answers = Answers(Set(questions))
+        return git
+    }
+
     /// With `output`, what git says goes into that file instead of into memory.
     public func run(in folder: URL, _ arguments: [String], timeout: TimeInterval = 20, input: Data? = nil, output: URL? = nil) async -> Output {
         await run(in: folder, arguments, timeout, input.map(Feed.data), output)
@@ -93,12 +118,15 @@ public struct Git: Sendable {
     }
 
     private func run(in folder: URL, _ arguments: [String], _ timeout: TimeInterval, _ input: Feed?, _ output: URL?) async -> Output {
-        await withCheckedContinuation { c in
+        if let answer = answers?.take(folder, arguments) { return answer }
+        let answer = await withCheckedContinuation { c in
             Self.queue.async {
                 let settings = overrides(for: folder)
                 c.resume(returning: settings.map { launch(in: folder, arguments, settings: $0, timeout: timeout, input: input, output: output) } ?? Output(ok: false, data: Data(), error: "Couldn't read the settings"))
             }
         }
+        answers?.keep(answer, folder, arguments)
+        return answer
     }
 
     private enum Feed { case data(Data), file(URL) }
@@ -362,7 +390,7 @@ public struct Projects: Sendable {
 
     /// The newest of: the last time git did something here, and the changed files.
     private func lastTouched(_ folder: URL, _ changed: [String]) async -> Date? {
-        let gitFolder = await git.run(in: folder, ["rev-parse", "--absolute-git-dir"]).line
+        let gitFolder = if let store = Git.store(of: folder) { store.path } else { await git.run(in: folder, ["rev-parse", "--absolute-git-dir"]).line }
         let paths = ["HEAD", "logs/HEAD", "index", "reftable/tables.list"].map { gitFolder + "/" + $0 } + changed.prefix(2000).map { folder.appending(path: $0).path }
         return paths.compactMap { path -> Date? in
             var info = stat()

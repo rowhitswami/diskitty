@@ -89,6 +89,8 @@ struct Changes: Sendable {
 
     /// Projects inside the project are asked by themselves. Looking into them from here would follow their settings.
     static let question = ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames", "--ignore-submodules=dirty"]
+    /// Files and whole folders that git was told to ignore.
+    static let ignored = ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"]
 
     /// What's unusual in git's own list. `overlooked` are files it was told not to look at, with "skip-worktree" or "assume-unchanged": changes in them show up nowhere else.
     /// `projects` are folders it takes for projects of their own.
@@ -115,7 +117,7 @@ struct Changes: Sendable {
 
     /// Nil if git couldn't list them.
     init?(of folder: URL, _ git: Git) async {
-        let status = await git.run(in: folder, Self.question), ignored = await git.run(in: folder, ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"])
+        let status = await git.run(in: folder, Self.question), ignored = await git.run(in: folder, Self.ignored)
         guard status.ok, ignored.ok, let unusual = await Self.unusual(in: folder, git) else { return nil }
         func isProject(_ path: String) -> Bool { Git.store(of: folder.appending(path: path)) != nil }
         projects = Set(unusual.projects.filter(isProject))

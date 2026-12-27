@@ -91,6 +91,25 @@ extension FakeHome {
         #expect(await reader.read(hints: [hint], changed: [], now: now + ProjectReader.longest + 2).read == 3)
     }
 
+    /// Starting git is most of what a look costs, and it runs all day.
+    @Test func asksNothingTwice() async throws {
+        let home = try FakeHome()
+        try await home.project("Documents/app")
+        try await home.git("Documents/app", "worktree", "add", "--quiet", "-b", "feature", home.url.path + "/copies/feature")
+        let log = home.url.appending(path: "asked"), program = home.url.appending(path: "git")
+        try "#!/bin/sh\necho \"$*\" >> '\(log.path)'\nexec '\(git.program.path)' \"$@\"\n".write(to: program, atomically: true, encoding: .utf8)
+        chmod(program.path, 0o755)
+        let reader = ProjectReader(git: Git(program: program), home: home.url)
+        #expect(await reader.read(hints: [], changed: nil).projects.map(\.changedFiles) == [0])
+        let asked = try String(contentsOf: log, encoding: .utf8).split(separator: "\n")
+        #expect(asked.count > 8 && Set(asked).count == asked.count)
+        // An answer only counts for the look it was given in.
+        try home.file("copies/feature/new.txt", text: "x")
+        let next = await reader.read(hints: [], changed: nil)
+        #expect(next.projects.map(\.changedFiles) == [1])
+        #expect(next.projects == (await ProjectReader(git: git, home: home.url).read(hints: [], changed: nil)).projects)
+    }
+
     @Test func readsAllCopiesOfAProjectTogether() async throws {
         let home = try FakeHome()
         try await home.project("Documents/app")

@@ -237,6 +237,16 @@ public final class VersionKeeper: @unchecked Sendable {
         watched = []
     }
 
+    /// The deepest watched folder that holds this one, written the same way: copies can be inside their project.
+    private func owner(of path: String) -> String? {
+        var step = path
+        while states[step] == nil {
+            guard let end = step.utf8.lastIndex(of: UInt8(ascii: "/")) else { return nil }
+            step = String(step[..<end])
+        }
+        return step
+    }
+
     /// The folders in which something changed. A build reports thousands, so most of them have to cost next to nothing.
     private func changed(_ reports: some Sequence<(path: UnsafePointer<CChar>, flags: Int)>) {
         // What one report from a folder led to holds for the others from there.
@@ -248,11 +258,11 @@ public final class VersionKeeper: @unchecked Sendable {
             if path.hasSuffix("/") { path.removeLast() }
             // When too much happens at once, macOS only says that something changed somewhere below. And a folder that's moved takes along what's inside.
             let isVague = flags & kFSEventStreamEventFlagMustScanSubDirs != 0
-            for below in states.keys where below.hasPrefix(path + "/") && (isVague || !FileManager.default.fileExists(atPath: below)) { found.insert(below) }
-            // The deepest folder that holds it: copies can be inside their project.
-            guard let owner = states.keys.filter({ path == $0 || path.hasPrefix($0 + "/") }).max(by: { $0.count < $1.count }), let state = states[owner] else { continue }
-            let inside = path.dropFirst(owner.count + 1)
-            let parts = inside.split(separator: "/").map(String.init)
+            let start = path + "/"
+            for below in states.keys where below.hasPrefix(start) && (isVague || !FileManager.default.fileExists(atPath: below)) { found.insert(below) }
+            guard let owner = owner(of: path), let state = states[owner] else { continue }
+            let inside = Substring(path.utf8.dropFirst(owner.utf8.count + 1))
+            let parts = inside.utf8.split(separator: UInt8(ascii: "/")).map { String(Substring($0)) }
             let madeAgain = parts.firstIndex(where: Rebuildable.always.contains).map { parts[...$0].joined(separator: "/") }
                 ?? state.target.ignored.first { inside == $0 || inside.hasPrefix($0 + "/") }
             if madeAgain == nil { found.insert(owner) }

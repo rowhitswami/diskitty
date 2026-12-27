@@ -70,7 +70,7 @@ public struct CopyKeeper: Sendable {
 
     /// Files git ignores, except what tools are certain to make again. Nil if git can't tell.
     private func kept(of copy: WorkCopy) async -> [String]? {
-        let ignored = await git.run(in: copy.folder, ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"])
+        let ignored = await git.run(in: copy.folder, Changes.ignored)
         return !ignored.ok ? nil : ignored.parts.map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 }.filter { !Rebuildable.isCertain($0, in: copy.folder) }
     }
 

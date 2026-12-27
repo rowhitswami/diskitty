@@ -59,10 +59,10 @@ A change that deletes, moves or stops something needs a test that shows what it 
 - **Naming things for VoiceOver:** `.accessibilityElement(children: .ignore)` takes away what a button does, and nobody who sees the button notices. Use `spoken` for lines that only say something, and leave buttons alone. `VoiceOverTests` looks at every page the way VoiceOver does.
 
 ## Speed is part of the product
-It runs all day on Macs that are busy already. `scripts/measure.sh` fails if the installed app takes more than this with its panel closed: 0.5% of one core, 60 MB of memory, 15 MB on the disk.
+It runs all day on Macs that are busy already. `scripts/measure.sh` fails if the installed app takes more than this with its panel closed and nothing going on: 0.5% of one core, 60 MB of memory, 15 MB on the disk. What it starts, such as git, counts too. While agents change files, about 1% is normal, because every version has to be found and saved.
 
 - What can't have changed isn't read again.
-- Git is only asked about projects in which something changed. macOS tells the app which ones.
+- Git is only asked about projects in which something changed, and never the same thing twice in one look. macOS tells the app which projects those are.
 - A build changes thousands of folders that don't matter, and macOS reports each. Finding that out has to cost next to nothing.
 - Nothing is drawn while the panel is closed, except the menu bar when its number changes.
 

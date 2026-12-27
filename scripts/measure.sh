@@ -10,7 +10,16 @@ most_memory=60   # MB
 most_size=15     # MB on the disk
 
 pid=$(pgrep -x "$name") || { echo "$name isn’t running."; exit 1; }
-spent() { ps -o cputime= -p "$pid" | awk -F: '{ s = 0; for (i = 1; i <= NF; i++) s = s * 60 + $i; print s }'; }
+# The seconds of processor time used so far, by the app and by everything it started, such as git. "ps" leaves out the second part.
+spent() {
+  /usr/bin/python3 - "$pid" <<'P'
+import ctypes, sys
+system, used, unit = ctypes.CDLL(None), (ctypes.c_uint64 * 64)(), (ctypes.c_uint32 * 2)()
+system.mach_timebase_info(unit)
+if system.proc_pid_rusage(int(sys.argv[1]), 1, used): sys.exit("It isn’t running any more.")
+print(sum(used[i] for i in (2, 3, 12, 13)) * unit[0] / unit[1] / 1e9)
+P
+}
 before=$(spent); after=$before; steps=""
 for _ in $(seq $((seconds / 5))); do
   sleep 5; now=$(spent); steps+=" $(awk "BEGIN { printf \"%.2f\", $now - $after }")"; after=$now

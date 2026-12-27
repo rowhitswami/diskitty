@@ -693,7 +693,7 @@ public final class Versions: @unchecked Sendable {
 public enum IgnoredFolders {
     /// Nil if git can't tell.
     public static func of(_ folder: URL, _ git: Git) async -> Set<String>? {
-        let list = await git.run(in: folder, ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"])
+        let list = await git.run(in: folder, Changes.ignored)
         return !list.ok ? nil : Set(list.parts.filter { $0.hasSuffix("/") }.map { String($0.dropLast()) }.filter { Rebuildable.ifIgnored.contains(($0 as NSString).lastPathComponent) })
     }
 }

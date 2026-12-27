@@ -16,7 +16,7 @@ public final class ProjectReader {
     private struct Known { let project: ProjectState, targets: [VersionKeeper.Target], read: Date }
 
     private let git: Git
-    private let finder: Projects
+    private let home: URL
     private var known: [String: Known] = [:]
     private var folders: (found: [URL], at: Date)?
     /// Even without a sign of change, a project is read again after this long. Only a few at a time, so it never adds up to a burst.
@@ -25,11 +25,13 @@ public final class ProjectReader {
 
     public init(git: Git, home: URL) {
         self.git = git
-        finder = Projects(git: git, home: home)
+        self.home = home
     }
 
     /// `changed` are the folders something happened in since the last time. Nil reads everything.
     public func read(hints: [URL], changed: Set<String>?, now: Date = .now) async -> Result {
+        // Both of these make git go through all files of a project, and two parts of this want to know.
+        let git = git.asking(once: [Changes.question, Changes.ignored]), finder = Projects(git: git, home: home)
         // Agents tell where new projects are, so the whole home folder doesn't have to be searched each time.
         if let last = folders, changed != nil, last.at.isWithin(3600, of: now) {
             folders = (Self.unique(last.found + finder.find(hints: hints, everywhere: false)), last.at)
