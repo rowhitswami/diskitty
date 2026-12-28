@@ -1,6 +1,6 @@
 # How it works
 
-Fullpurr is one native Mac app without a server, an account or packages from others. It uses what comes with macOS: SwiftUI, SQLite, CryptoKit, FSEvents and git.
+Diskitty is one native Mac app without a server, an account or packages from others. It uses what comes with macOS: SwiftUI, SQLite, CryptoKit, FSEvents and git.
 
 `Sources/AppCore` looks, decides, keeps and deletes. It has no windows and is what the tests are about. `Sources/MenuApp` is the panel, the menu bar and the messages.
 
@@ -41,6 +41,6 @@ Fullpurr is one native Mac app without a server, an account or packages from oth
 Old versions, old backups, old chats and copies that were put away are deleted for good when they are too old. A Mac whose date jumped ahead would delete all of them at once. So the app keeps a [date of its own](../Sources/AppCore/Clocks.swift), which goes on with the time that has really passed. It believes a jump only after the Mac has been awake for 24 hours since. Everything else that waits is counted in the time the Mac was awake, not in dates.
 
 ## Looking at projects made by others
-A project can tell git to run programs. Fullpurr looks at every project on the Mac, also at ones that were only downloaded, so it switches those settings off when it asks git. The one exception is Git LFS. Git also isn't allowed to go online, except to fetch the rest of a project when a backup is opened.
+A project can tell git to run programs. Diskitty looks at every project on the Mac, also at ones that were only downloaded, so it switches those settings off when it asks git. The one exception is Git LFS. Git also isn't allowed to go online, except to fetch the rest of a project when a backup is opened.
 
 It needs git 2.36 or later, because older ones don't know some of the questions. If there are several, it takes the first one that is new enough.

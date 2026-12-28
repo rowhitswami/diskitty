@@ -28,16 +28,16 @@ jobs:
           dd if=/dev/urandom of="$HOME/Library/Developer/Xcode/DerivedData/Blog-abc/big" bs=1m count=600
           dd if=/dev/urandom of="$HOME/.npm/_cacache/big" bs=1m count=400
           echo keep | tee ~/.npm/keep.txt > ~/Library/Developer/Xcode/UserData/keep.txt
-          defaults write app.fullpurr backupFolder "$HOME/Backups"
+          defaults write app.diskitty backupFolder "$HOME/Backups"
       - run: swiftc -O .github/press.swift -o press && scripts/build.sh --install
       - name: Every promise once
         shell: bash {0}
         run: |
           [ "$RUNNER_ENVIRONMENT" = github-hosted ] || exit 1
-          fail=0 photos=0 data="$HOME/Library/Application Support/Fullpurr"
+          fail=0 photos=0 data="$HOME/Library/Application Support/Diskitty"
           mkdir -p shots
           part() { echo; echo "—— $1"; }
-          app() { pgrep -x Fullpurr | head -1; }
+          app() { pgrep -x Diskitty | head -1; }
           words() { ./press "$(app)"; }
           press() { ./press "$(app)" "$@" || fail=1; }
           photo() { photos=$((photos + 1)); screencapture -x "shots/$(printf %02d $photos)-$1.png"; }
@@ -93,7 +93,7 @@ jobs:
           # Nobody presses as fast as this does. The project is in the list again a moment after it was put back.
           press "Backup,"; sees "blog, "; press "Back up "; sees "AXButton  Done" 90; photo backed-up
           press "Done"; sleep 1
-          file=$(find ~/Backups -name "blog*.fullpurr" | head -1)
+          file=$(find ~/Backups -name "blog*.diskitty" | head -1)
           # Everything from here on needs this file.
           [ -s "$file" ] || { echo "✘ There's no backup of blog, only:"; words; exit 1; }
           check "Nobody can read it" test "$(strings "$file" | grep -c "KEY=1")" = 0
@@ -102,10 +102,10 @@ jobs:
           press "saved it"; sleep 1
 
           part "A new Mac, with nothing but the backup and the code"
-          pkill -x Fullpurr; sleep 2
-          security delete-generic-password -s app.fullpurr > /dev/null
+          pkill -x Diskitty; sleep 2
+          security delete-generic-password -s app.diskitty > /dev/null
           # Versions are locked, so that nothing deletes them by mistake.
-          chflags -R nouchg "$data"; rm -rf "$data" "$blog"; defaults delete app.fullpurr
+          chflags -R nouchg "$data"; rm -rf "$data" "$blog"; defaults delete app.diskitty
           open "$file"; sees "Recovery code"; in_view; photo open-backup
           press --type "$(echo "$code" | tr A-Z a-z)"; sleep 1
           press "Open backup"; sees "Your backup is open"; photo opened
@@ -124,10 +124,10 @@ jobs:
           pkill -x aider
 
           part "Keys, clicks and VoiceOver"
-          pkill -x Fullpurr; sleep 1
+          pkill -x Diskitty; sleep 1
           # ⌃⌥P
-          defaults write app.fullpurr shortcut -data "$(printf '{"key":35,"modifiers":786432,"title":"⌃⌥P"}' | xxd -p | tr -d '\n')"
-          open -g ~/Applications/Fullpurr.app; sleep 5
+          defaults write app.diskitty shortcut -data "$(printf '{"key":35,"modifiers":786432,"title":"⌃⌥P"}' | xxd -p | tr -d '\n')"
+          open -g ~/Applications/Diskitty.app; sleep 5
           check "It starts without its panel" is_closed
           press --key 35 co; sleep 2; check "The keys open the panel" is_open; in_view
           press --key 35 co; sleep 2; check "The keys close it" is_closed
@@ -140,7 +140,7 @@ jobs:
           part "At rest"
           # Half a minute may catch the moment when it looks through the projects. A longer time then has to be within the limits.
           sleep 20; scripts/measure.sh 30 || scripts/measure.sh 60 || fail=1
-          check "It never crashed" eval '! ls ~/Library/Logs/DiagnosticReports | grep -i fullpurr'
+          check "It never crashed" eval '! ls ~/Library/Logs/DiagnosticReports | grep -i diskitty'
           exit $fail
       - uses: actions/upload-artifact@v7
         if: always()

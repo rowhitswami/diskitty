@@ -31,6 +31,6 @@ jobs:
       - run: scripts/build.sh --install
       - name: See that it runs and stays small
         run: |
-          codesign --verify --strict --verbose=2 ~/Applications/Fullpurr.app
+          codesign --verify --strict --verbose=2 ~/Applications/Diskitty.app
           sleep 15
           scripts/measure.sh 30 || scripts/measure.sh 60

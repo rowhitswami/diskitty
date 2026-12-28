@@ -1,6 +1,6 @@
-# Work on Fullpurr
+# Work on Diskitty
 
-Thank you for helping. Small fixes can go straight into a pull request. For anything larger, please [open an issue](https://github.com/rowhitswami/fullpurr/issues) first, so nobody builds something that doesn't fit.
+Thank you for helping. Small fixes can go straight into a pull request. For anything larger, please [open an issue](https://github.com/rowhitswami/diskitty/issues) first, so nobody builds something that doesn't fit.
 
 ## The easiest ways to help
 - **Correct a translation.** No native speaker has checked the German, Spanish, French, Portuguese, Japanese, Korean and Chinese texts yet. The app's are in `Texts/Localizable.xcstrings`, the website's in `website/src/text` and `website/src/guides`.
@@ -31,7 +31,7 @@ Before a release, start **Trial** in GitHub's Actions tab. It tries the installe
 | `Tests` | They make a home folder of their own and never touch a real one |
 | `Texts` | The words of the app in eight languages |
 | `scripts/pictures` | A made-up Mac, for pictures of the panel |
-| `website` | [fullpurr.rohitswami.com](https://fullpurr.rohitswami.com), built and published from `main` |
+| `website` | [diskitty.rohitswami.com](https://diskitty.rohitswami.com), built and published from `main` |
 
 [How it works](docs/how-it-works.md) explains the parts, [Design](docs/design.md) how it looks and speaks.
 
@@ -68,4 +68,4 @@ It runs all day on Macs that are busy already. `scripts/measure.sh` fails if the
 - Nothing is drawn while the panel is closed, except the menu bar when its number changes.
 
 ## Licence
-Fullpurr is under the [GPL-3.0](LICENSE). What you contribute is, too.
+Diskitty is under the [GPL-3.0](LICENSE). What you contribute is, too.

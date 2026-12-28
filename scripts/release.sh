@@ -2,7 +2,7 @@
 # Makes a disk image people can download: builds, signs, has Apple check it, and writes the recipe for Homebrew.
 # Needs two things once, both from the Apple Developer account:
 #   a "Developer ID Application" certificate in the keychain, and
-#   xcrun notarytool store-credentials fullpurr --key AuthKey.p8 --key-id … --issuer …
+#   xcrun notarytool store-credentials diskitty --key AuthKey.p8 --key-id … --issuer …
 # With --test it makes everything except the check by Apple, for trying it out on this Mac.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -32,7 +32,7 @@ hdiutil create -quiet -volname "$name" -srcfolder "$folder" -fs APFS -format ULM
 [ -n "$identity" ] && codesign --sign "$identity" --timestamp "$image"
 
 if [ $test = no ]; then
-  xcrun notarytool submit "$image" --keychain-profile fullpurr --wait
+  xcrun notarytool submit "$image" --keychain-profile diskitty --wait
   xcrun stapler staple "$image"
   spctl --assess --type open --context context:primary-signature --verbose "$image"
 fi

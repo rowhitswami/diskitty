@@ -1,9 +1,9 @@
 <p align="center"><img src="website/public/icon.png" width="88" alt=""></p>
-<h1 align="center">Fullpurr</h1>
+<h1 align="center">Diskitty</h1>
 <p align="center">Get your storage back from AI agents and developer tools.</p>
-<p align="center"><a href="https://fullpurr.rohitswami.com">Website</a> · <a href="#get-it">Get it</a> · <a href="https://github.com/rowhitswami/fullpurr/issues">Report a problem</a> · <a href="CONTRIBUTING.md">Work on it</a></p>
+<p align="center"><a href="https://diskitty.rohitswami.com">Website</a> · <a href="#get-it">Get it</a> · <a href="https://github.com/rowhitswami/diskitty/issues">Report a problem</a> · <a href="CONTRIBUTING.md">Work on it</a></p>
 
-<p align="center"><a href="https://fullpurr.rohitswami.com"><img src="website/public/og.jpg" width="840" alt="A ginger cat stretched out along a shelf that has just been cleared. Beside it: 60 GB free, 51 GB cleared."></a></p>
+<p align="center"><a href="https://diskitty.rohitswami.com"><img src="website/public/og.jpg" width="840" alt="A ginger cat stretched out along a shelf that has just been cleared. Beside it: 60 GB free, 51 GB cleared."></a></p>
 
 <p align="center">
 <picture><source media="(prefers-color-scheme: dark)" srcset="website/public/img/disk-dark.webp"><img src="website/public/img/disk.webp" width="272" alt="118 GB free and 51 GB that can go: finished agent copies, the npm cache, Xcode build files."></picture>
@@ -11,7 +11,7 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="website/public/img/project-dark.webp"><img src="website/public/img/project.webp" width="272" alt="A project that isn’t backed up, with a list of earlier versions to go back to."></picture>
 </p>
 
-AI agents and developer tools fill a Mac with copies, caches and build files. Fullpurr is a small panel in the menu bar that shows what can go, and clears it when you say so. It also keeps an eye on Claude Code, Codex, Gemini, OpenCode, Aider and other coding agents. It’s free and open source, needs no account, and sends nothing about you anywhere.
+AI agents and developer tools fill a Mac with copies, caches and build files. Diskitty is a small panel in the menu bar that shows what can go, and clears it when you say so. It also keeps an eye on Claude Code, Codex, Gemini, OpenCode, Aider and other coding agents. It’s free and open source, needs no account, and sends nothing about you anywhere.
 
 ## What it does
 - **Storage:** what you can do without, with the size of each: copies of projects that agents have finished with, Xcode builds, old simulators, and the caches of npm, pip, Gradle, Homebrew, Chrome and others.
@@ -24,8 +24,8 @@ AI agents and developer tools fill a Mac with copies, caches and build files. Fu
 Paste this into Terminal. It builds the app on your Mac and opens it.
 
 ```sh
-git clone https://github.com/rowhitswami/fullpurr
-cd fullpurr
+git clone https://github.com/rowhitswami/diskitty
+cd diskitty
 scripts/build.sh --install
 ```
 
