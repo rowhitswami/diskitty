@@ -157,11 +157,12 @@ jobs:
           check "The service is still being asked" eval 'words | grep -q Checking'
           press "Clear "; sees "This is permanent"; press "Clear "; sees "AXButton  Done"; press "Done"; sleep 1; photo without-simulators
           check "What was cleared left the list" eval '! words | grep -q "npm cache"'
-          pkill -CONT -f CoreSimulatorService; sees "Check again" 90; press --key 53
+          pkill -CONT -f CoreSimulatorService; sees "Check again" 90
+          press --key 53; sleep 2; check "Escape closes it after clearing, too" is_closed
 
           part "At rest"
           # Half a minute may catch the moment when it looks through the projects. A longer time then has to be within the limits.
-          sleep 20; scripts/measure.sh 30 || scripts/measure.sh 60 || fail=1
+          sleep 20; scripts/measure.sh 30 || scripts/measure.sh 60 || { stuck; fail=1; }
           check "It never crashed" eval '! ls ~/Library/Logs/DiagnosticReports | grep -i diskitty'
           exit $fail
       - uses: actions/upload-artifact@v7

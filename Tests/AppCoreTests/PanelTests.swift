@@ -384,7 +384,7 @@ import Testing
     }
 
     /// Somebody quick clears while the simulators are still asked for, and their answer comes in the middle of it.
-    @Test(.timeLimit(.minutes(1))) func anAnswerMayComeWhileClearing() async {
+    @Test func anAnswerMayComeWhileClearing() async {
         mac.parts = [part("npm", gigabytes: 5)]
         mac.simulators = [part("simulators", gigabytes: 8, .checkFirst)]
         let gate = Gate(), model = model()

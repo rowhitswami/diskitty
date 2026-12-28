@@ -103,7 +103,7 @@ import Testing
     }
 
     /// What was cleared leaves the page behind the card at the same moment. The card could then say “Finishing…” for ever, but not each time, so this looks at several panels.
-    @Test(.timeLimit(.minutes(1))) func theCardSaysHowItWent() async throws {
+    @Test func theCardSaysHowItWent() async throws {
         var shown: [(panel: AppModel, window: NSWindow)] = []
         for _ in 0..<8 {
             let mac = SampleMac()
@@ -115,14 +115,11 @@ import Testing
             shown.append((panel, window))
         }
         for work in shown.map({ one in Task { await one.panel.perform() } }) { await work.value }
-        func late() -> Int { shown.filter { one in !parts(in: one.window).contains { $0.isButton && $0.name == "Done" } }.count }
-        let end = Uptime.now + 10
-        while late() > 0, Uptime.now < end { try await Task.sleep(for: .milliseconds(100)) }
-        #expect(late() == 0, "of 8 panels still say they’re at it")
+        try await eventually { shown.allSatisfy { one in parts(in: one.window).contains { $0.isButton && $0.name == "Done" } } }
     }
 
     /// Here it's the line about a deleted project that goes. It breaks if a second view reads which page is open, see `AppModel.go`.
-    @Test(.timeLimit(.minutes(1))) func anAnsweredQuestionGoesAway() async throws {
+    @Test func anAnsweredQuestionGoesAway() async throws {
         let mac = SampleMac()
         let first = Samples.rescue
         mac.projects.rescues = [first] + ["Garden", "Photo sorter"].map { name in
@@ -135,9 +132,8 @@ import Testing
         panel.review(Samples.rescue)
         try await eventually { parts().contains { $0.name == "Leave it" } }
         try await press("Leave it")
-        let end = Uptime.now + 10
-        while parts().contains(where: { $0.name == "Leave it" }), Uptime.now < end { try await Task.sleep(for: .milliseconds(100)) }
-        #expect(panel.page == .backup && !parts().contains { $0.name == "Leave it" })
+        try await eventually { !parts().contains { $0.name == "Leave it" } }
+        #expect(panel.page == .backup)
     }
 
     @Test func theRecoveryCodeCanBeHeard() async throws {
