@@ -58,9 +58,11 @@ jobs:
           for page in Memory Processor Disk Backup Agents; do press "$page,"; sleep 1.5; photo "$page"; done
 
           part "Clearing"
-          before=$(free)
           press "Disk,"; sees "Clear "; press "Clear "; sees "This is permanent"; photo clear
-          press "Clear "; sees "cleared" 120; photo cleared
+          # Everything else on this Mac uses the disk, too, so only the moment itself counts.
+          before=$(free)
+          press "Clear "; sees "cleared" 120; photo cleared; echo "The app says: $(words | grep -m1 "cleared")"
+          for _ in $(seq 15); do [ $(($(free) - before)) -gt 800 ] && break; sleep 1; done
           check "The build files are gone" test ! -e ~/Library/Developer/Xcode/DerivedData/Blog-abc/big
           check "The npm cache is gone" test ! -e ~/.npm/_cacache/big
           check "What was next to them is still there" test -e ~/.npm/keep.txt -a -e ~/Library/Developer/Xcode/UserData/keep.txt
