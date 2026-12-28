@@ -26,6 +26,7 @@ struct PlanCard: View {
         .shadow(color: .black.opacity(0.22), radius: 18, y: 6)
         .frame(maxHeight: Theme.height - 48, alignment: .bottom)
         .padding(8)
+        .animation(Theme.motion, value: model.stage)
     }
 
     private func list(_ parts: [Category]) -> some View {
@@ -164,6 +165,8 @@ private struct PlanRow: View {
                     if let amount { Amount(amount) }
                     if !states.isEmpty { status(states).frame(width: 18) } else if canOpen { Arrow(isOpen: isOpen) }
                 }
+                // The amount makes room for the tick at once. On its way there, it would lie under it.
+                .animation(nil, value: states)
                 .allowsHitTesting(!canOpen)
                 .accessibilityElement(children: .combine)
                 .accessibilityHidden(canOpen)

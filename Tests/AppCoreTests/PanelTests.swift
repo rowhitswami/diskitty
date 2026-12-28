@@ -21,6 +21,7 @@ import Testing
         var parts: [AppCore.Category] = [], simulators: [AppCore.Category] = []
         /// The next look for it sees what's there, but only says so once this is open.
         var holdsUpTheNextLook: Gate?, holdsUpSimulators: Gate?
+        var whileClearing: (@Sendable () async -> Void)?
     }
 
     /// Lets nobody through until it's opened.
@@ -59,6 +60,7 @@ import Testing
                 await mac.holdsUpSimulators?.pass()
                 return mac.simulators
             }, upkeep: { _ in }, versionSize: { 0 }, deleteVersions: {}, perform: { items, _, _, _ in
+                await mac.whileClearing?()
                 mac.parts = []
                 return items.map { CleanResult(item: $0, outcome: .done) }
             }), store: store)
@@ -379,6 +381,24 @@ import Testing
         await gate.open()
         await slow.value
         #expect(model.categories.isEmpty && !model.isScanning)
+    }
+
+    /// Somebody quick clears while the simulators are still asked for, and their answer comes in the middle of it.
+    @Test(.timeLimit(.minutes(1))) func anAnswerMayComeWhileClearing() async {
+        mac.parts = [part("npm", gigabytes: 5)]
+        mac.simulators = [part("simulators", gigabytes: 8, .checkFirst)]
+        let gate = Gate(), model = model()
+        mac.holdsUpSimulators = gate
+        await model.scan()
+        mac.whileClearing = {
+            await gate.open()
+            await model.scanned()
+        }
+        model.reviewClear()
+        await model.perform()
+        #expect(model.stage == .finished(freed: 0))
+        await model.scanned()
+        #expect(model.categories.map(\.id) == ["simulators"])
     }
 
     @Test func aLongJobIsOnlyStoppedByHand() async {

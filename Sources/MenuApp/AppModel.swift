@@ -150,6 +150,7 @@ final class AppModel {
     private(set) var hasList = false
     private(set) var lastScan: Date?
     private(set) var plan: Plan?
+    /// Changed plainly, and the card moves by itself. Inside `withAnimation`, one of the views that read this could stay as it was for good: SwiftUI redraws it too early if a row has just gone from a list.
     private(set) var stage: Stage = .asking
     private(set) var itemStates: [String: ItemState] = [:]
     /// Where to find what was made, by item.
@@ -245,6 +246,7 @@ final class AppModel {
         preferences.hasStarted || page == .unpack || (page == .plan && plan?.origin == .unpack) ? page : .welcome
     }
 
+    /// Nothing gets lost here (see `stage`), because `PanelView` is the only view that reads the page.
     func go(_ wanted: Page) {
         let page = allowed(wanted)
         let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -617,7 +619,7 @@ final class AppModel {
 
     func perform() async {
         guard let plan, stage == .asking else { return }
-        withAnimation(Theme.motion) { stage = .working }
+        stage = .working
         let items = plan.parts.flatMap(\.items)
         itemStates = Dictionary(items.map { ($0.id, .waiting) }, uniquingKeysWith: { a, _ in a })
         let before = services.space()?.free ?? 0
@@ -640,7 +642,7 @@ final class AppModel {
             if let space { onCleaned(space) }
         }
         drop(results)
-        withAnimation(Theme.motion) { stage = .finished(freed: freed) }
+        stage = .finished(freed: freed)
         await refreshAgents()
         await scan(again: true)
         await refreshDetail()

@@ -20,27 +20,33 @@ import Testing
 
     let home: FakeHome
     /// Never shown. SwiftUI describes a page without drawing it, and not every virtual Mac can draw all of it.
-    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 480), styleMask: .borderless, backing: .buffered, defer: true)
+    let window = VoiceOverTests.window()
+
+    static func window() -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 480), styleMask: .borderless, backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        return window
+    }
 
     init() throws {
         home = try FakeHome()
-        window.isReleasedWhenClosed = false
         NSApplication.shared.setActivationPolicy(.accessory)
         NSApp.finishLaunching()
     }
 
-    func show(_ panel: AppModel) async throws {
+    func show(_ panel: AppModel, in other: NSWindow? = nil) async throws {
+        let window = other ?? window
         window.contentView = NSHostingView(rootView: PanelView(model: panel).environment(\.showsEveryButton, true))
         // SwiftUI only describes itself once somebody asks from outside.
         let pid = getpid()
         _ = await Task.detached { var answer: CFTypeRef?; return AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXWindowsAttribute as CFString, &answer) }.value
-        try await eventually { parts().contains { $0.isButton } }
+        try await eventually { parts(in: window).contains { $0.isButton } }
         // Until nothing is added any more.
         var before = -1
-        while parts().count != before { before = parts().count; try await Task.sleep(for: .milliseconds(80)) }
+        while parts(in: window).count != before { before = parts(in: window).count; try await Task.sleep(for: .milliseconds(80)) }
     }
 
-    func parts() -> [Part] {
+    func parts(in other: NSWindow? = nil) -> [Part] {
         var found: [Part] = []
         func look(at e: AnyObject, _ depth: Int) {
             guard depth < 60 else { return }
@@ -51,7 +57,7 @@ import Testing
                               value: e.responds(to: value) ? e.perform(value)?.takeUnretainedValue().description ?? "" : "", isEnabled: e.isAccessibilityEnabled?() ?? true))
             for child in (e.accessibilityChildren?() ?? nil) ?? [] { look(at: child as AnyObject, depth + 1) }
         }
-        if let view = window.contentView { look(at: view, 0) }
+        if let view = (other ?? window).contentView { look(at: view, 0) }
         return found
     }
 
@@ -94,6 +100,44 @@ import Testing
         #expect(!parts().contains { $0.value.contains("Photo sorter") })
         try await press("Back up 4 projects")
         try await eventually { parts().contains { $0.value.contains("Photo sorter") } }
+    }
+
+    /// What was cleared leaves the page behind the card at the same moment. The card could then say “Finishing…” for ever, but not each time, so this looks at several panels.
+    @Test(.timeLimit(.minutes(1))) func theCardSaysHowItWent() async throws {
+        var shown: [(panel: AppModel, window: NSWindow)] = []
+        for _ in 0..<8 {
+            let mac = SampleMac()
+            mac.parts = [Samples.parts[2]]
+            let panel = await model(of: mac, settings: home.url), window = Self.window()
+            panel.go(.disk)
+            panel.reviewClear()
+            try await show(panel, in: window)
+            shown.append((panel, window))
+        }
+        for work in shown.map({ one in Task { await one.panel.perform() } }) { await work.value }
+        func late() -> Int { shown.filter { one in !parts(in: one.window).contains { $0.isButton && $0.name == "Done" } }.count }
+        let end = Uptime.now + 10
+        while late() > 0, Uptime.now < end { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(late() == 0, "of 8 panels still say they’re at it")
+    }
+
+    /// Here it's the line about a deleted project that goes. It breaks if a second view reads which page is open, see `AppModel.go`.
+    @Test(.timeLimit(.minutes(1))) func anAnsweredQuestionGoesAway() async throws {
+        let mac = SampleMac()
+        let first = Samples.rescue
+        mac.projects.rescues = [first] + ["Garden", "Photo sorter"].map { name in
+            let folder = first.folder.deletingLastPathComponent().appending(path: name)
+            return Rescue(folder: folder, project: folder, files: 12, date: first.date, before: first.before, point: first.point)
+        }
+        let panel = await model(of: mac, settings: home.url)
+        panel.go(.backup)
+        try await show(panel)
+        panel.review(Samples.rescue)
+        try await eventually { parts().contains { $0.name == "Leave it" } }
+        try await press("Leave it")
+        let end = Uptime.now + 10
+        while parts().contains(where: { $0.name == "Leave it" }), Uptime.now < end { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(panel.page == .backup && !parts().contains { $0.name == "Leave it" })
     }
 
     @Test func theRecoveryCodeCanBeHeard() async throws {
