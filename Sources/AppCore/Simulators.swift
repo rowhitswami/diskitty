@@ -20,6 +20,10 @@ struct SimRuntime: Decodable {
 }
 
 enum Simulators {
+    /// Asked directly and not through `xcrun`. That starts a script, which first installs parts of Xcode when they are out of date. It takes minutes and a lot of space, and nobody wants it just because the app has a look.
+    /// A Mac that never had simulators doesn't have this file.
+    static let tool = "/Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/bin/simctl"
+
     static func devices(_ env: AppEnvironment) async -> [(runtime: String, device: SimDevice)]? {
         struct List: Decodable { let devices: [String: [SimDevice]] }
         guard let list: List = await simctl(env, ["list", "devices", "-j"]) else { return nil }
@@ -32,13 +36,11 @@ enum Simulators {
     }
 
     static func delete(_ env: AppEnvironment, _ arguments: [String]) async -> Bool {
-        await env.run("/usr/bin/xcrun", ["simctl"] + arguments).status == 0
+        await env.run(tool, arguments).status == 0
     }
 
     private static func simctl<T: Decodable>(_ env: AppEnvironment, _ arguments: [String]) async -> T? {
-        // Without developer tools, xcrun would pop up an install window.
-        guard await env.run("/usr/bin/xcode-select", ["-p"]).status == 0 else { return nil }
-        let result = await env.run("/usr/bin/xcrun", ["simctl"] + arguments)
+        let result = await env.run(tool, arguments)
         return result.status == 0 ? try? JSONDecoder().decode(T.self, from: result.output) : nil
     }
 

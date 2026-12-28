@@ -46,7 +46,14 @@ jobs:
           is_closed() { ! is_open; }
           in_view() { check "All of the panel is on the screen" ./press "$(app)" --seen; }
           # Waits until the panel shows this text.
-          sees() { for _ in $(seq "${2:-60}"); do words | grep -qF -- "$1" && return; sleep 1; done; echo "✘ Never saw “$1”, only:"; words; echo "It waits for: $(pgrep -lP "$(app)" | tr '\n' ',')"; photo missing; fail=1; }
+          sees() { for _ in $(seq "${2:-60}"); do words | grep -qF -- "$1" && return; sleep 1; done; echo "✘ Never saw “$1”, only:"; words; photo missing; stuck; fail=1; }
+          # What it's busy with or waits for, once is enough.
+          stuck() {
+            [ -e stuck.txt ] && return
+            echo "Tools it runs: $(pgrep -lP "$(app)" | tr '\n' ',')"
+            sample "$(app)" 1 -mayDie -file stuck.txt > /dev/null 2>&1
+            sed -n '/Call graph/,/Total number/p' stuck.txt | cut -c1-200 | head -250
+          }
           # Waits until there are so many versions of a project, for so many seconds at most.
           versions() { sqlite3 -readonly "$data/Versions/index.db" "select count(*) from points p join folders f on f.id = p.folder where f.path like '%/Developer/$1'" 2> /dev/null || echo 0; }
           kept() { local i; for i in $(seq "$3"); do [ "$(versions "$1")" -ge "$2" ] && break; sleep 1; done; check "Version $2 of $1 is there after $i s" test "$(versions "$1")" -ge "$2"; }
@@ -60,6 +67,7 @@ jobs:
           part "Clearing"
           press "Disk,"; since=$SECONDS; sees "Clear "
           check "What can go was listed after $((SECONDS - since)) more seconds" test $((SECONDS - since)) -lt 10
+          check "Nothing counts as in use" eval '! words | grep -q "A build is running"'
           press "Clear "; sees "This is permanent"; photo clear
           # Everything else on this Mac uses the disk, too, so only the moment itself counts.
           before=$(free)

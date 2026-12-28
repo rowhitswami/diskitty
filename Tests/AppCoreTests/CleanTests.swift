@@ -50,8 +50,7 @@ final class FakeHome {
         AppEnvironment(home: url, run: { tool, args in
             switch tool {
             case "/usr/bin/du": return await Shell.run(tool, args)
-            case "/usr/bin/xcode-select": return .init(status: 0, output: Data())
-            case "/usr/bin/xcrun": return simctl(args)
+            case Simulators.tool: return simctl(args)
             default: return .init(status: 1, output: Data())
             }
         }, processes: { processes })
@@ -227,7 +226,7 @@ let openChat = "33333333-3333-4333-8333-333333333333"
         #expect(systems.items.map(\.blocked) == [nil, "A simulator is using it"])
         let results = await Cleaner(env: env).clean(sims.items)
         #expect(results.map(\.outcome) == [.done, .skipped("Shut it down first"), .done])
-        #expect(log.lines.filter { $0.hasPrefix("simctl delete") } == ["simctl delete A", "simctl delete C"])
+        #expect(log.lines.filter { $0.hasPrefix("delete") } == ["delete A", "delete C"])
     }
 
     final class Log: @unchecked Sendable {
