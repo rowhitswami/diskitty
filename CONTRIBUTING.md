@@ -55,6 +55,7 @@ A change that deletes, moves or stops something needs a test that shows what it 
 - **Starting a tool:** use `Shell.run` or `Process.run(within:reading:input:)`. `waitUntilExit` can miss the end and then waits for ever, and a tool stops when nobody reads what it writes.
 - **Comparing folders:** use `URL.real`. The same folder can be written in several ways, such as `/tmp` and `/private/tmp`, or `Projects` and `projects`.
 - **Waiting:** count with `Uptime`, not with dates. Somebody may set the clock while you wait.
+- **Simulators:** `simctl` hangs on some Macs, because Apple's service behind it does. Ask it on its own, and let nothing else wait for the answer.
 - **Asking git:** use `Git.run`, which keeps the project from starting programs of its own.
 - **Naming things for VoiceOver:** `.accessibilityElement(children: .ignore)` takes away what a button does, and nobody who sees the button notices. Use `spoken` for lines that only say something, and leave buttons alone. `VoiceOverTests` looks at every page the way VoiceOver does.
 

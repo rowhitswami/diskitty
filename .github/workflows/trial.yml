@@ -46,7 +46,7 @@ jobs:
           is_closed() { ! is_open; }
           in_view() { check "All of the panel is on the screen" ./press "$(app)" --seen; }
           # Waits until the panel shows this text.
-          sees() { for _ in $(seq "${2:-60}"); do words | grep -qF -- "$1" && return; sleep 1; done; echo "✘ Never saw “$1”, only:"; words; photo missing; fail=1; }
+          sees() { for _ in $(seq "${2:-60}"); do words | grep -qF -- "$1" && return; sleep 1; done; echo "✘ Never saw “$1”, only:"; words; echo "It waits for: $(pgrep -lP "$(app)" | tr '\n' ',')"; photo missing; fail=1; }
           # Waits until there are so many versions of a project, for so many seconds at most.
           versions() { sqlite3 -readonly "$data/Versions/index.db" "select count(*) from points p join folders f on f.id = p.folder where f.path like '%/Developer/$1'" 2> /dev/null || echo 0; }
           kept() { local i; for i in $(seq "$3"); do [ "$(versions "$1")" -ge "$2" ] && break; sleep 1; done; check "Version $2 of $1 is there after $i s" test "$(versions "$1")" -ge "$2"; }
@@ -58,7 +58,9 @@ jobs:
           for page in Memory Processor Disk Backup Agents; do press "$page,"; sleep 1.5; photo "$page"; done
 
           part "Clearing"
-          press "Disk,"; sees "Clear "; press "Clear "; sees "This is permanent"; photo clear
+          press "Disk,"; since=$SECONDS; sees "Clear "
+          check "What can go was listed after $((SECONDS - since)) more seconds" test $((SECONDS - since)) -lt 10
+          press "Clear "; sees "This is permanent"; photo clear
           # Everything else on this Mac uses the disk, too, so only the moment itself counts.
           before=$(free)
           press "Clear "; sees "cleared" 120; photo cleared; echo "The app says: $(words | grep -m1 "cleared")"
@@ -138,6 +140,16 @@ jobs:
           press --item left; sleep 2; check "A click opens it" is_open; in_view
           press --item left; sleep 2; check "A click closes it" is_closed
           (press --item right; sleep 2; photo menu; press --key 53)
+
+          part "Apple's simulator service hangs, as it does on some Macs"
+          mkdir -p ~/.npm/_cacache; dd if=/dev/urandom of="$HOME/.npm/_cacache/big" bs=1m count=300 2> /dev/null
+          check "The service is stopped" pkill -STOP -f CoreSimulatorService
+          press --item press; sleep 2; press "Disk,"; since=$SECONDS; press "Check again"; sees "npm cache"
+          check "The rest was listed after $((SECONDS - since)) s" test $((SECONDS - since)) -lt 10
+          check "The service is still being asked" eval 'words | grep -q Checking'
+          press "Clear "; sees "This is permanent"; press "Clear "; sees "AXButton  Done"; press "Done"; sleep 1; photo without-simulators
+          check "What was cleared left the list" eval '! words | grep -q "npm cache"'
+          pkill -CONT -f CoreSimulatorService; sees "Check again" 90; press --key 53
 
           part "At rest"
           # Half a minute may catch the moment when it looks through the projects. A longer time then has to be within the limits.

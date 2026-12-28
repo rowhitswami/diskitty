@@ -26,7 +26,7 @@ import AppCore
         space: { DiskSpace(total: 494_000_000_000, free: mac.free) }, memory: { mac.memory }, processor: { mac.processor }, load: { mac.load },
         apps: { Samples.apps }, quit: { _ in true }, agents: { AgentScan(sessions: mac.agents, leftovers: mac.leftovers, servers: mac.servers, foldersInUse: []) }, show: { _ in },
         projects: { _ in mac.projects }, detail: { _ in Samples.detail }, dismiss: { _ in }, code: { Samples.code }, opens: { _ in mac.opensBackups },
-        scan: { _, _ in mac.parts }, upkeep: { _ in }, versionSize: { 1_240_000_000 }, deleteVersions: {},
+        scan: { _, _ in mac.parts }, simulators: { [] }, upkeep: { _ in }, versionSize: { 1_240_000_000 }, deleteVersions: {},
         perform: { items, _, started, finished in
             var results: [CleanResult] = []
             for item in items {

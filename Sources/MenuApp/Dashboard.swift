@@ -30,7 +30,7 @@ struct Dashboard: View {
             } else {
                 IconButton(symbol: "arrow.clockwise", label: localized("Check again")) { Task { await model.checkAgain() } }
             }
-            if model.lastScan != nil {
+            if model.hasList {
                 IconButton(symbol: "chart.bar", label: localized("History")) { model.go(.history) }
                 IconButton(symbol: "gearshape", label: localized("Settings")) { model.go(.settings) }
             }

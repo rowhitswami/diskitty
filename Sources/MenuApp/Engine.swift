@@ -154,6 +154,8 @@ actor Engine {
         inspected.filter { copy in copy.isFinished(at: now, quietFor: CopyKeeper.quiet, foldersInUse: foldersInUse) && !inspected.contains { $0.id.hasPrefix(copy.id + "/") } }
     }
 
+    nonisolated func simulators() async -> [AppCore.Category] { await Scanner().simulators() }
+
     func scan(chatAgeDays: Int, foldersInUse: [String]) async -> [AppCore.Category] {
         let now = clock.now()
         async let files = Scanner(chatAgeDays: chatAgeDays, now: now).scan()

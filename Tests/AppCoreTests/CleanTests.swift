@@ -214,7 +214,10 @@ let openChat = "33333333-3333-4333-8333-333333333333"
             let text = args.contains("runtime") ? Self.runtimes : args.contains("list") ? Self.devices : ""
             return .init(status: 0, output: Data(text.utf8))
         }
-        let found = await Scanner(env: env, minimumBytes: 0).scan()
+        // Apple's service may take a minute to answer, or not answer at all. The rest doesn't ask it, so it can't be held up.
+        _ = await Scanner(env: env, minimumBytes: 0).scan()
+        #expect(log.lines.isEmpty)
+        let found = await Scanner(env: env, minimumBytes: 0).simulators()
         let sims = try #require(found.first { $0.id == "simulators" })
         #expect(sims.items.map(\.name) == ["iPhone 17", "Running", "Vision"])
         #expect(sims.items.map(\.blocked) == [nil, "Shut it down first", nil])

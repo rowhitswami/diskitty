@@ -17,6 +17,7 @@ extension Services {
         code: { try? KeyStore.loadOrMake().code },
         opens: { await Engine.shared.opens($0) },
         scan: { await Engine.shared.scan(chatAgeDays: $0, foldersInUse: $1) },
+        simulators: { await Engine.shared.simulators() },
         upkeep: { await Engine.shared.tidyOwnFiles(free: $0) },
         versionSize: { await Engine.shared.versionSize() },
         deleteVersions: { await Engine.shared.deleteVersions() },
@@ -142,7 +143,9 @@ func printScan() async {
     print("Time Machine: \(list.hasTimeMachine)")
     print("Projects \(projects.count), not backed up \(projects.filter(\.needsBackup).count)")
     for p in projects where p.needsBackup { print("  \(p.name): \(workText(p))") }
-    for category in await timed("disk", { await Engine.shared.scan(chatAgeDays: 7, foldersInUse: agents.foldersInUse) }) {
+    let files = await timed("disk") { await Engine.shared.scan(chatAgeDays: 7, foldersInUse: agents.foldersInUse) }
+    let simulators = await timed("simulators") { await Engine.shared.simulators() }
+    for category in (files + simulators).sorted(by: { $0.bytes > $1.bytes }) {
         print("[\(category.tier == .safe ? "safe" : "check first")] \(category.name): \(formatBytes(category.bytes))")
         for item in category.items { print("    \(item.name): \(formatBytes(item.bytes))", item.detail ?? "", item.blocked.map { "(\($0))" } ?? "") }
     }

@@ -17,6 +17,21 @@ import Testing
         var apps: [AppUsage] = []
         /// How often the projects were looked at.
         var looks = 0
+        /// What can be cleared.
+        var parts: [AppCore.Category] = [], simulators: [AppCore.Category] = []
+        /// The next look for it sees what's there, but only says so once this is open.
+        var holdsUpTheNextLook: Gate?, holdsUpSimulators: Gate?
+    }
+
+    /// Lets nobody through until it's opened.
+    actor Gate {
+        private var waiting: [CheckedContinuation<Void, Never>] = [], isOpen = false
+        func pass() async { if !isOpen { await withCheckedContinuation { waiting.append($0) } } }
+        func open() {
+            isOpen = true
+            waiting.forEach { $0.resume() }
+            waiting = []
+        }
     }
 
     /// With a whole path as its name, macOS keeps the settings there and not in the Preferences folder of whoever runs the tests.
@@ -36,7 +51,21 @@ import Testing
             space: { DiskSpace(total: 494_000_000_000, free: mac.free) }, memory: { mac.memory }, processor: { mac.processor }, load: { 1 },
             apps: { mac.apps }, quit: { _ in true }, agents: { AgentScan(sessions: mac.agents, leftovers: mac.leftovers, foldersInUse: []) }, show: { _ in },
             projects: { _ in mac.looks += 1; return mac.list }, detail: { _ in ProjectDetail() }, dismiss: { _ in }, code: { nil }, opens: { _ in true },
-            scan: { _, _ in [] }, upkeep: { _ in }, versionSize: { 0 }, deleteVersions: {}, perform: { _, _, _, _ in [] }), store: store)
+            scan: { _, _ in
+                let seen = mac.parts
+                if let gate = mac.holdsUpTheNextLook { mac.holdsUpTheNextLook = nil; await gate.pass() }
+                return seen
+            }, simulators: {
+                await mac.holdsUpSimulators?.pass()
+                return mac.simulators
+            }, upkeep: { _ in }, versionSize: { 0 }, deleteVersions: {}, perform: { items, _, _, _ in
+                mac.parts = []
+                return items.map { CleanResult(item: $0, outcome: .done) }
+            }), store: store)
+    }
+
+    func part(_ id: String, gigabytes: Int64, _ tier: Tier = .safe) -> AppCore.Category {
+        AppCore.Category(id: id, name: id, note: "", tier: tier, items: [Item(id: id, name: id, bytes: gigabytes * 1_000_000_000, action: .simulator(udid: id))])
     }
 
     func agent(_ state: AgentSession.State, _ name: String = "blog") -> AgentSession {
@@ -309,6 +338,47 @@ import Testing
         #expect(model.page == .plan && model.shownPage == .processor)
         model.leavePlan()
         #expect(model.page == .processor && model.topic == .processor)
+    }
+
+    /// Apple's service for them hangs on some Macs. The rest of the list is there without it, and can be cleared.
+    @Test func theListDoesntWaitForSimulators() async {
+        mac.parts = [part("npm", gigabytes: 5)]
+        mac.simulators = [part("simulators", gigabytes: 8, .checkFirst)]
+        let gate = Gate()
+        mac.holdsUpSimulators = gate
+        let model = model()
+        await model.scan()
+        #expect(model.categories.map(\.id) == ["npm"] && model.hasList && model.canTidyUp)
+        #expect(model.isScanning && model.lastScan == nil)
+        model.reviewClear()
+        await model.perform()
+        #expect(model.categories.isEmpty && model.isScanning)
+        await gate.open()
+        await model.scanned()
+        #expect(model.categories.map(\.id) == ["simulators"] && model.lastScan != nil)
+        // A simulator that was deleted is gone at once, whenever the service answers.
+        mac.holdsUpSimulators = Gate()
+        model.setSelected(true, model.categories[0].items, in: model.categories[0])
+        model.reviewClear()
+        await model.perform()
+        #expect(model.categories.isEmpty)
+    }
+
+    /// The panel looks again when it opens, and somebody quick has cleared before that ends.
+    @Test func whatWasClearedDoesntComeBack() async {
+        mac.parts = [part("npm", gigabytes: 5)]
+        let model = model(), gate = Gate()
+        await model.scan()
+        #expect(model.categories.map(\.id) == ["npm"])
+        mac.holdsUpTheNextLook = gate
+        let slow = Task { await model.scan() }
+        while mac.holdsUpTheNextLook != nil { await Task.yield() }
+        model.reviewClear()
+        await model.perform()
+        #expect(model.stage == .finished(freed: 0) && model.categories.isEmpty)
+        await gate.open()
+        await slow.value
+        #expect(model.categories.isEmpty && !model.isScanning)
     }
 
     @Test func aLongJobIsOnlyStoppedByHand() async {

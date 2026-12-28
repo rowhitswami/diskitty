@@ -26,6 +26,8 @@ struct Services: Sendable {
     /// Whether this Mac's own key opens a backup.
     var opens: @Sendable (URL) async -> Bool
     var scan: @Sendable (_ chatAgeDays: Int, _ foldersInUse: [String]) async -> [Category]
+    /// Can take a minute.
+    var simulators: @Sendable () async -> [Category]
     var upkeep: @Sendable (_ free: Int64) async -> Void
     var versionSize: @Sendable () async -> Int64
     var deleteVersions: @Sendable () async -> Void
@@ -140,7 +142,12 @@ final class AppModel {
 
     // Clean-up
     private var found: [Category] = []
+    private var simulators: [Category] = []
+    /// Goes up with every look, so that what an older one finds can be told apart.
+    private var looks = 0
     private(set) var isScanning = false
+    /// The list is there. The simulators may still be missing.
+    private(set) var hasList = false
     private(set) var lastScan: Date?
     private(set) var plan: Plan?
     private(set) var stage: Stage = .asking
@@ -280,15 +287,40 @@ final class AppModel {
         await scan(fully: true)
     }
 
-    func scan(fully: Bool = false) async {
-        guard !isScanning, !isWorking, preferences.hasStarted else { return }
+    /// Looks for what can go, and returns when the list is there. The simulators may join it up to a minute later, and only then `isScanning` ends.
+    /// - Parameter again: something was cleared or changed, so what a look from before still finds is out of date.
+    func scan(fully: Bool = false, again: Bool = false) async {
+        guard again || !isScanning, !isWorking, preferences.hasStarted else { return }
         isScanning = true
-        defer { isScanning = false }
+        looks += 1
+        let look = looks
+        let asked = Task { [services] in await services.simulators() }
         // Finished copies are part of what can be cleared, so the projects are read first.
         await refreshProjects(fully: fully)
-        found = await services.scan(preferences.chatAgeDays, foldersInUse)
-        ticked.formIntersection(categories.flatMap(\.items).map(\.id))
-        lastScan = .now
+        let files = await services.scan(preferences.chatAgeDays, foldersInUse)
+        guard look == looks else { return }
+        found = files
+        hasList = true
+        Task {
+            let answer = await asked.value
+            guard look == looks else { return }
+            simulators = answer
+            ticked.formIntersection(categories.flatMap(\.items).map(\.id))
+            lastScan = .now
+            isScanning = false
+        }
+    }
+
+    /// Until the look that's going on is over, simulators included.
+    func scanned() async {
+        while isScanning { try? await Task.sleep(for: .milliseconds(300)) }
+    }
+
+    /// What's gone leaves the list at once. The next look may take a while.
+    private func drop(_ results: [CleanResult]) {
+        let gone = Set(results.filter { $0.outcome == .done }.map(\.item.id))
+        found = found.compactMap { only($0) { !gone.contains($0.id) } }
+        simulators = simulators.compactMap { only($0) { !gone.contains($0.id) } }
     }
 
     // MARK: What needs the user
@@ -401,16 +433,18 @@ final class AppModel {
     var categories: [Category] {
         let deleted = Category(id: "deleted", name: localized("Deleted projects"), note: localized("Kept for 7 days, so you can put them back"), tier: .checkFirst,
                                items: rescues.map { Item(id: "deleted:" + $0.id, name: $0.folder.lastPathComponent, detail: localized("\($0.files) files"), bytes: $0.bytes, action: .letGo($0)) })
-        return (found + (deleted.bytes >= 50_000_000 ? [deleted] : [])).sorted { $0.bytes > $1.bytes }
+        return (found + simulators + (deleted.bytes >= 50_000_000 ? [deleted] : [])).sorted { $0.bytes > $1.bytes }
     }
 
     /// The selected categories, holding only their selected items.
-    var selection: [Category] { categories.compactMap { narrow($0) } }
+    var selection: [Category] { categories.compactMap(selected) }
     /// What can go without a second thought, minus anything the user unticked.
-    var safeParts: [Category] { categories.filter { $0.tier == .safe }.compactMap { narrow($0) } }
+    var safeParts: [Category] { categories.filter { $0.tier == .safe }.compactMap(selected) }
 
-    private func narrow(_ c: Category) -> Category? {
-        let items = c.items.filter { isSelected($0, in: c) }
+    private func selected(_ c: Category) -> Category? { only(c) { isSelected($0, in: c) } }
+
+    private func only(_ c: Category, _ isIn: (Item) -> Bool) -> Category? {
+        let items = c.items.filter(isIn)
         return items.isEmpty ? nil : Category(id: c.id, name: c.name, note: c.note, tier: c.tier, measure: c.measure, items: items)
     }
 
@@ -468,7 +502,7 @@ final class AppModel {
     /// Left running, and still busy, though nobody seems to have meant it to go on.
     private var wasteful: [Program] { leftovers.filter { !$0.isOnPurpose && $0.load / cores >= 0.05 } }
 
-    var canTidyUp: Bool { lastScan != nil && (!forgotten.isEmpty || clearable > 0 || (!unprotected.isEmpty && preferences.backupFolder != nil)) }
+    var canTidyUp: Bool { hasList && (!forgotten.isEmpty || clearable > 0 || (!unprotected.isEmpty && preferences.backupFolder != nil)) }
 
     /// Nothing is removed by a backup, so it starts right away.
     func backUp(_ list: [ProjectState], from origin: Page = .backup) async {
@@ -605,9 +639,10 @@ final class AppModel {
             growth = nil
             if let space { onCleaned(space) }
         }
+        drop(results)
         withAnimation(Theme.motion) { stage = .finished(freed: freed) }
         await refreshAgents()
-        await scan()
+        await scan(again: true)
         await refreshDetail()
     }
 
@@ -633,8 +668,9 @@ final class AppModel {
         refreshSpace()
         let freed = ledger.record(results, in: parts, measured: (space?.free ?? 0) - before, at: .now)
         if clears, let space { growth = nil; onCleaned(space) }
+        drop(results)
         await refreshAgents()
-        if clears { await scan() } else { await refreshProjects() }
+        if clears { await scan(again: true) } else { await refreshProjects() }
         return (results, freed)
     }
 

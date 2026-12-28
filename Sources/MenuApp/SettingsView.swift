@@ -57,7 +57,7 @@ struct SettingsView: View {
             notificationsOff = await Notifier.shared.isTurnedOff()
             await model.refreshVersionSize()
         }
-        .onChange(of: model.preferences.chatAgeDays) { Task { await model.scan() } }
+        .onChange(of: model.preferences.chatAgeDays) { Task { await model.scan(again: true) } }
     }
 
     private func line(_ title: String, @ViewBuilder _ control: () -> some View) -> some View {

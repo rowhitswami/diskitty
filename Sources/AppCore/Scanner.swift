@@ -15,18 +15,19 @@ public struct Scanner: Sendable {
         self.now = now
     }
 
-    /// Read-only. Biggest categories first.
+    /// Read-only. Everything but the simulators.
     public func scan() async -> [Category] {
         let processes = await env.processes()
         async let folders = mapLimited(Catalog.folders, limit: 4) { await scanFolder($0, processes) }
         async let archives = scanArchives()
-        async let simulators = scanSimulators()
         async let chats = scanChats(processes)
-        let all = await folders + [archives] + simulators + [chats]
-        return all
-            .filter { !$0.items.isEmpty && $0.bytes >= minimumBytes }
-            .sorted { $0.bytes > $1.bytes }
+        return worthwhile(await folders + [archives, chats])
     }
+
+    /// Read-only. On its own, because only Apple's simulator service knows, and it can take a minute to answer or hang.
+    public func simulators() async -> [Category] { worthwhile(await scanSimulators()) }
+
+    private func worthwhile(_ all: [Category]) -> [Category] { all.filter { !$0.items.isEmpty && $0.bytes >= minimumBytes } }
 
     private func size(_ url: URL) async -> Int64 {
         let text = await env.run("/usr/bin/du", ["-skx", url.path]).text

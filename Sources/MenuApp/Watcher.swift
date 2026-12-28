@@ -71,8 +71,9 @@ final class Watcher {
         let settings = WatchSettings(checkEvery: Double(model.preferences.checkHours) * 3600, growth: limits.growth, lowSpace: limits.lowSpace)
         guard watch.isDue(at: now, settings), let alert = watch.check(space, at: now, settings) else { return }
 
-        while model.isScanning { try? await Task.sleep(for: .milliseconds(300)) }
+        await model.scanned()
         await model.scan()
+        await model.scanned()
         let all = model.categories.map { c -> (name: String, bytes: Int64) in (c.name, c.items.filter { $0.blocked == nil }.reduce(0) { $0 + $1.bytes }) }
         let clearable = all.filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
         let total = clearable.reduce(0) { $0 + $1.bytes }
