@@ -147,7 +147,14 @@ jobs:
           press --key 53; sleep 2; check "Escape closes it" is_closed
           press --item left; sleep 2; check "A click opens it" is_open; in_view
           press --item left; sleep 2; check "A click closes it" is_closed
-          (press --item right; sleep 2; photo menu; press --key 53)
+          # The menu keeps the end of the click that opened it. If the app waited for that, no key and no click would reach it from here on.
+          press --item right; sleep 2; photo menu; press --key 53; sleep 1
+          press --item left; sleep 2; check "After the menu, a click opens it" is_open
+          press --key 53; sleep 2; check "And Escape closes it" is_closed
+          # The last but one line in the menu.
+          press --item control; sleep 2; press --key 126; press --key 126; press --key 36; sleep 2
+          check "A click with Control opens the menu, too, and that leads to the settings" eval 'words | grep -q "AXButton  Back"'; photo settings
+          press --key 53; sleep 1; press --key 53; sleep 2; check "Escape leads back and closes it" is_closed
 
           part "Apple's simulator service hangs, as it does on some Macs"
           mkdir -p ~/.npm/_cacache; dd if=/dev/urandom of="$HOME/.npm/_cacache/big" bs=1m count=300 2> /dev/null

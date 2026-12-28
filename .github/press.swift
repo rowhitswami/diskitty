@@ -2,7 +2,7 @@
 //   press <pid>                      lists what's there
 //   press <pid> <words>              presses the first button with these words
 //   press <pid> --item press         presses the menu bar item the way VoiceOver does
-//   press <pid> --item left|right    clicks it
+//   press <pid> --item left|right|control    clicks it
 //   press <pid> --type <text>        types
 //   press <pid> --key <code> [c][o]  presses a key, with Control or Option
 //   press <pid> --seen               fails if not all of the panel is on the screen
@@ -52,7 +52,9 @@ case "--item":
         AXValueGetValue(get(item, kAXSizeAttribute) as! AXValue, .cgSize, &size)
         let middle = CGPoint(x: place.x + size.width / 2, y: place.y + size.height / 2)
         for kind: CGEventType in what == "right" ? [.rightMouseDown, .rightMouseUp] : [.leftMouseDown, .leftMouseUp] {
-            send(CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: middle, mouseButton: what == "right" ? .right : .left))
+            let event = CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: middle, mouseButton: what == "right" ? .right : .left)
+            event?.flags = what == "control" ? .maskControl : []
+            send(event)
         }
     }
 case "--key":

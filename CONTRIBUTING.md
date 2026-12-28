@@ -58,6 +58,7 @@ A change that deletes, moves or stops something needs a test that shows what it 
 - **Simulators:** `simctl` can take minutes or hang, because Apple's service behind it does. Let nothing else wait for the answer. Ask it only through `Simulators`: what `xcrun simctl` starts may install parts of Xcode first.
 - **Asking git:** use `Git.run`, which keeps the project from starting programs of its own.
 - **Animating:** where the model changes in several steps, change it plainly and put `.animation(_:value:)` on the view. If a row has just gone from a list and `withAnimation` then changes something that two views read, SwiftUI redraws one of them too early, and it keeps showing the old state. That left “Finishing…” on screen after everything was done. A view’s own `@State` is fine.
+- **Opening a menu:** not from the action of a button that reacts when the mouse button goes down. The menu keeps the moment when it comes up again, the button waits for that for good, and no key and no click reaches the app any more. `MenuBar` opens its menu before the button hears of the click.
 - **Naming things for VoiceOver:** `.accessibilityElement(children: .ignore)` takes away what a button does, and nobody who sees the button notices. Use `spoken` for lines that only say something, and leave buttons alone. `VoiceOverTests` looks at every page the way VoiceOver does.
 
 ## Speed is part of the product

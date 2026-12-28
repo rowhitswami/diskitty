@@ -19,18 +19,18 @@ final class MenuBar: NSObject {
         super.init()
         window.onDismiss = { [weak self] in self?.close() }
         item.button?.target = self
-        item.button?.action = #selector(clicked)
-        item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
+        item.button?.action = #selector(toggle)
+        item.button?.sendAction(on: .leftMouseDown)
+        // The button must never hear of a click that opens the menu. It would wait for the end of that click, which the menu keeps for itself, and from then on no key and no click would reach the app.
+        _ = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+            guard let self, let bar = item.button?.window, event.window === bar, event.type == .rightMouseDown || event.modifierFlags.contains(.control) else { return event }
+            showMenu()
+            return nil
+        }
         refresh()
     }
 
-    @objc private func clicked() {
-        let event = NSApp.currentEvent
-        if event?.type == .rightMouseDown || event?.modifierFlags.contains(.control) == true { return showMenu() }
-        toggle()
-    }
-
-    func toggle() { model.isOpen ? close() : open() }
+    @objc func toggle() { model.isOpen ? close() : open() }
 
     /// Right after the start, macOS needs a moment to find a place for the icon. If there's no room for one, five seconds are enough.
     func isReady() async {
@@ -109,7 +109,10 @@ final class MenuBar: NSObject {
         add(localized("Settings…"), #selector(settings), ",", to: menu)
         menu.addItem(.separator())
         add(localized("Quit \(Product.name)"), #selector(quit), "q", to: menu)
+        button.highlight(true)
+        // Returns when the menu is gone and what was chosen in it is done.
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 6), in: button)
+        button.highlight(model.isOpen)
     }
 
     private func add(_ title: String, _ action: Selector, _ key: String, to menu: NSMenu) {
